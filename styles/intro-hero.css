@@ -1,0 +1,503 @@
+/* ==========================================================================
+   IntroHero. Append this to globals.css.
+   --intro-accent recolours the chip, the marker strokes, the note and the cursor.
+   The note is handwritten: it needs the Caveat font as --font-hand (see README).
+   Every "start hidden" state lives inside prefers-reduced-motion: no-preference,
+   so reduced-motion visitors and no-JS get the finished page, not a blank one.
+   ========================================================================== */
+
+.intro {
+  /* Spring curves, generated from a damped spring (zeta 0.55 and 0.8).
+     Older browsers get the cubic-bezier fallbacks. */
+  --intro-accent: #f5c451;
+  --intro-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --intro-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow-x: clip;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .intro {
+    --intro-pop: linear(0, 0.0831, 0.275, 0.5041, 0.7209, 0.8967, 1.0204, 1.0931, 1.1234, 1.123, 1.1039, 1.0762, 1.0475, 1.0226, 1.0038, 0.9917, 0.9856, 0.9841, 0.9855, 0.9887, 0.9924, 0.9958, 0.9985, 1.0004, 1.0015, 1.002, 1.0019, 1.0016, 1.0012, 1.0007, 1.0003, 1);
+    --intro-soft: linear(0, 0.0847, 0.2628, 0.4583, 0.6326, 0.7705, 0.8705, 0.9374, 0.9785, 1.0013, 1.0119, 1.0151, 1.0143, 1.0118, 1.0089, 1.0061, 1.0039, 1.0023, 1.0011, 1.0004, 1);
+  }
+}
+
+.intro-inner {
+  box-sizing: border-box;
+  display: flex;
+  min-height: calc(100svh - 5.5rem);
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(3rem, 8vw, 7rem);
+  width: min(100%, 100rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 5vw, 5rem)
+    clamp(2.5rem, 5vw, 4.5rem);
+}
+
+/* ---- Headline ------------------------------------------------------------ */
+
+.intro-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 6.9vw, 7.4rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+}
+
+.intro-line {
+  display: block;
+  text-wrap: balance;
+}
+
+.intro-w {
+  position: relative;
+  display: inline-block;
+}
+
+/* The mask clips the rise. The bottom edge is pushed down so descenders survive. */
+.intro-w-mask {
+  display: inline-block;
+  clip-path: inset(-0.2em -0.2em -0.14em -0.2em);
+}
+
+.intro-w-text {
+  display: inline-block;
+}
+
+/* Inline chips sit on the line like a word. */
+.intro-chip {
+  display: inline-block;
+  width: 1.64em;
+  height: 0.82em;
+  margin-inline: 0.04em;
+  vertical-align: -0.05em;
+  rotate: var(--tilt, 0deg);
+  transition: rotate 600ms var(--intro-pop), translate 600ms var(--intro-pop);
+}
+
+.intro-chip-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0.2em;
+}
+
+.intro-chip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-chip img {
+  object-fit: cover;
+}
+
+@media (hover: hover) {
+  .intro-chip:hover {
+    rotate: 0deg;
+    translate: 0 -0.04em;
+  }
+}
+
+/* ---- Marker strokes ------------------------------------------------------ */
+
+.intro-underline,
+.intro-circle {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Both boxes keep the aspect ratio of their viewBox, so the pen scales evenly
+   with the type: no stretched strokes at any size. */
+.intro-underline {
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: auto;
+  margin-top: -0.24em;
+}
+
+.intro-circle {
+  top: -0.07em;
+  left: -0.2em;
+  width: calc(100% + 0.4em);
+  height: calc(100% + 0.18em);
+}
+
+.intro-underline path,
+.intro-circle path,
+.intro-note-arrow path {
+  stroke: var(--intro-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.intro-underline path:first-child {
+  stroke-width: 3.6;
+}
+
+.intro-underline path:last-child {
+  stroke-width: 2.4;
+}
+
+.intro-circle path {
+  stroke-width: 2.9;
+}
+
+/* ---- The note ------------------------------------------------------------ */
+
+.intro-note,
+.intro-cursor {
+  display: none; /* needs room to the right of the line; see the media query below */
+}
+
+.intro-note {
+  position: absolute;
+  top: -0.5em;
+  left: calc(100% + 0.95em);
+  color: var(--intro-accent);
+  font-family: var(--font-hand), "Caveat", "Segoe Print", cursive;
+  font-size: 0.34em;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  rotate: -4deg;
+  transform-origin: left center;
+}
+
+.intro-note-arrow {
+  position: absolute;
+  top: 0.55em;
+  right: calc(100% + 0.2em);
+  width: 1.9em;
+  height: auto;
+  overflow: visible;
+}
+
+.intro-note-arrow path {
+  stroke-width: 1.7;
+}
+
+/* ---- The cursor ---------------------------------------------------------- */
+
+.intro-cursor {
+  position: absolute;
+  top: 66%;
+  left: calc(100% + 0.04em);
+  font-size: 1rem;
+  letter-spacing: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.intro-cursor svg {
+  display: block;
+  width: 1.15rem;
+  height: 1.4rem;
+  fill: var(--intro-accent);
+  stroke: #161616;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.intro-cursor-tag {
+  display: block;
+  margin: -0.15rem 0 0 0.95rem;
+  padding: 0.28rem 0.6rem 0.3rem;
+  border-radius: 0.2rem 999px 999px 999px;
+  background: var(--intro-accent);
+  color: #161616;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  width: max-content;
+}
+
+@media (min-width: 40rem) {
+  .intro-note,
+  .intro-cursor {
+    display: block;
+  }
+}
+
+/* ---- Meta row: shares the projects section's column rhythm --------------- */
+
+.intro-meta {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 2fr) auto;
+  align-items: end;
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
+.intro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.5rem 1rem 0.5rem 0.8rem;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  font-size: clamp(0.9rem, 1.05vw, 1.05rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.intro-pill-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--intro-accent);
+}
+
+.intro-place {
+  margin: 0.9rem 0 0 0.35rem;
+  color: #8a8a8a;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-clock {
+  display: inline-block;
+  min-width: 5.6em;
+}
+
+.intro-description {
+  max-width: 36rem;
+  margin: 0;
+  color: #d6d6d6;
+  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  line-height: 1.55;
+}
+
+.intro-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.intro-link {
+  position: relative;
+  padding-block: 0.25rem;
+  color: inherit;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.intro-link::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-link:hover::after,
+.intro-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@media (max-width: 56rem) {
+  .intro-meta {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.75rem;
+  }
+
+  .intro-links {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 1.75rem;
+  }
+}
+
+/* ==========================================================================
+   Motion. One timeline, in this order:
+   words rise > chips pop > underline draws > cursor glides in > circle draws >
+   note is written > description inks in. Delays are in ms from page load.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-w-text {
+    transform: translateY(112%);
+    animation: intro-rise 1000ms var(--intro-soft) forwards;
+    animation-delay: calc(140ms + var(--i) * 70ms);
+  }
+
+  .intro-chip {
+    scale: 0;
+    animation: intro-pop 700ms var(--intro-pop) forwards;
+    animation-delay: calc(560ms + var(--i) * 160ms);
+  }
+
+  .intro-underline path,
+  .intro-circle path,
+  .intro-note-arrow path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .intro-underline path:first-child {
+    animation: intro-draw 620ms cubic-bezier(0.65, 0, 0.35, 1) 1000ms forwards;
+  }
+
+  .intro-underline path:last-child {
+    animation: intro-draw 460ms cubic-bezier(0.65, 0, 0.35, 1) 1330ms forwards;
+  }
+
+  /* Cursor: x and y run on different curves, so the path bends like a hand. */
+  .intro-cursor {
+    opacity: 0;
+    animation: intro-cursor-x 1500ms cubic-bezier(0.25, 0.8, 0.3, 1) 1100ms forwards;
+  }
+
+  .intro-cursor-y {
+    display: block;
+    animation: intro-cursor-y 1500ms cubic-bezier(0.55, 0, 0.3, 1) 1100ms backwards;
+  }
+
+  .intro-circle path {
+    animation: intro-draw 700ms cubic-bezier(0.55, 0, 0.3, 1) 2150ms forwards;
+  }
+
+  .intro-note-text {
+    display: block;
+    clip-path: inset(-20% 100% -20% -5%);
+    animation: intro-write 700ms cubic-bezier(0.5, 0, 0.2, 1) 2950ms forwards;
+  }
+
+  .intro-note-arrow path:first-child {
+    animation: intro-draw 380ms cubic-bezier(0.5, 0, 0.3, 1) 2750ms forwards;
+  }
+
+  .intro-note-arrow path:last-child {
+    animation: intro-draw 220ms ease-out 3100ms forwards;
+  }
+
+  .intro-d {
+    color: #4d4d4d;
+    animation: intro-ink 650ms ease forwards;
+    animation-delay: calc(950ms + var(--i) * 24ms);
+  }
+
+  .intro-pill {
+    scale: 0.82;
+    opacity: 0;
+    animation: intro-pill 800ms var(--intro-pop) 800ms forwards;
+  }
+
+  .intro-pill-dot {
+    animation: intro-pulse 2.4s ease-out 1.8s 3;
+  }
+
+  .intro-place,
+  .intro-links {
+    opacity: 0;
+    animation: intro-fade 700ms ease 1100ms forwards;
+  }
+
+  .intro-caret {
+    animation: intro-blink 1s steps(1) 1.4s 8;
+  }
+}
+
+@keyframes intro-rise {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes intro-pop {
+  to {
+    scale: 1;
+  }
+}
+
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes intro-write {
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
+  }
+}
+
+@keyframes intro-ink {
+  to {
+    color: #d6d6d6;
+  }
+}
+
+@keyframes intro-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-pill {
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes intro-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--intro-accent) 55%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+}
+
+@keyframes intro-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The cursor comes in from the lower left, overshoots, and settles. */
+@keyframes intro-cursor-x {
+  0% {
+    opacity: 0;
+    translate: -26vw 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes intro-cursor-y {
+  0% {
+    translate: 0 9vw;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}

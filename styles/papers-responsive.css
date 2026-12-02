@@ -1,0 +1,305 @@
+@media (max-width: 76rem) {
+  .papers-intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2rem;
+  }
+
+  .papers-intro h1,
+  .papers-intro h2 {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .papers-row-link {
+    grid-template-columns: minmax(7rem, 0.5fr) minmax(0, 2fr);
+    row-gap: 1rem;
+  }
+
+  .papers-row-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 56rem) {
+  .paper-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paper-rail {
+    position: static;
+  }
+
+  .paper-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
+@media (max-width: 44rem) {
+  .papers-container {
+    padding-block: 4rem;
+  }
+
+  .papers-intro {
+    row-gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .papers-intro h1,
+  .papers-intro h2 {
+    font-size: clamp(2.75rem, 12vw, 4.25rem);
+  }
+
+  .papers-row-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .papers-row-status {
+    grid-column: 1;
+  }
+
+  .papers-row-meta {
+    order: -1;
+  }
+
+  .paper-neighbours {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paper-next[data-side="older"] {
+    grid-column: 1;
+  }
+
+  .paper-cite-text {
+    padding-right: 1.4rem;
+    padding-bottom: 3.75rem;
+  }
+
+  .paper-copy {
+    top: auto;
+    bottom: 0.75rem;
+  }
+}
+
+/* ==========================================================================
+   Motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Rows draw in as they scroll into view (only once the list has hydrated). */
+  .papers-list[data-js] .papers-row::before,
+  .papers-list[data-js] .papers-row:last-child::after {
+    transition: transform 1100ms var(--paper-soft) calc(var(--i, 0) * 90ms);
+  }
+
+  .papers-list[data-js] .papers-row:not([data-in])::before,
+  .papers-list[data-js] .papers-row:not([data-in]):last-child::after {
+    transform: scaleX(0);
+  }
+
+  .papers-list[data-js] .papers-row-link {
+    transition:
+      opacity 320ms ease,
+      translate 1000ms var(--paper-soft) calc(var(--i, 0) * 90ms + 120ms);
+  }
+
+  .papers-list[data-js] .papers-row:not([data-in]) .papers-row-link {
+    opacity: 0;
+    translate: 0 1.6rem;
+  }
+
+  /* The sheet: words ink in from grey, the marker sweeps the key result,
+     the title underline and the stamp are drawn last. Restarts on every row. */
+  .paper-sheet .ink {
+    color: #161616;
+  }
+
+  .paper-sheet[data-active="true"] .ink {
+    animation: paper-ink 520ms ease both;
+    animation-delay: calc(110ms + var(--i) * 10ms);
+  }
+
+  .paper-sheet .paper-mark {
+    background-size: 0% 100%;
+  }
+
+  .paper-sheet[data-active="true"] .paper-mark {
+    animation: paper-wash 650ms var(--paper-soft) 650ms forwards;
+  }
+
+  .paper-sheet .paper-hl path,
+  .paper-stamp path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .paper-sheet[data-active="true"] .paper-hl path:first-child {
+    animation: paper-draw 520ms cubic-bezier(0.65, 0, 0.35, 1) 260ms forwards;
+  }
+
+  .paper-sheet[data-active="true"] .paper-hl path:last-child {
+    animation: paper-draw 380ms cubic-bezier(0.65, 0, 0.35, 1) 520ms forwards;
+  }
+
+  .paper-sheet[data-active="true"] .paper-stamp path {
+    animation: paper-draw 600ms cubic-bezier(0.55, 0, 0.3, 1) 820ms forwards;
+  }
+
+  .paper-sheet .paper-stamp-text {
+    clip-path: inset(-20% 100% -20% -5%);
+  }
+
+  .paper-sheet[data-active="true"] .paper-stamp-text {
+    animation: paper-write 520ms cubic-bezier(0.5, 0, 0.2, 1) 720ms forwards;
+  }
+
+  /* Detail page: header rises, the sheet lands with a spring, then the page
+     is read to you: ink, marker, stamp. */
+  .paper-header > * {
+    animation: paper-rise 1000ms var(--paper-soft) both;
+    animation-delay: calc(var(--n, 0) * 90ms + 60ms);
+  }
+
+  .paper-topline {
+    animation: paper-fade 700ms ease both;
+  }
+
+  .paper-sheetwrap {
+    animation: paper-land 1300ms var(--paper-pop) 300ms both;
+  }
+
+  .paper-sheetpage .ink {
+    animation: paper-ink 700ms ease both;
+    animation-delay: calc(1000ms + var(--i) * 13ms);
+  }
+
+  .paper-sheetpage .paper-mark {
+    background-size: 0% 100%;
+    animation: paper-wash 800ms var(--paper-soft) 2300ms forwards;
+  }
+
+  .paper-sheetpage .paper-hl path,
+  .paper-sheetpage .paper-stamp path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .paper-sheetpage .paper-stamp path {
+    animation: paper-draw 650ms cubic-bezier(0.55, 0, 0.3, 1) 2900ms forwards;
+  }
+
+  .paper-sheetpage .paper-stamp-text {
+    clip-path: inset(-20% 100% -20% -5%);
+    animation: paper-write 560ms cubic-bezier(0.5, 0, 0.2, 1) 2800ms forwards;
+  }
+
+  .paper-header .paper-hl path:first-child {
+    animation: paper-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) 900ms forwards;
+  }
+
+  .paper-header .paper-hl path:last-child {
+    animation: paper-draw 500ms cubic-bezier(0.65, 0, 0.35, 1) 1200ms forwards;
+  }
+
+  .paper-header .paper-hl path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+
+  .paper-fact::before {
+    animation: paper-rule 1000ms var(--paper-soft) both;
+    animation-delay: calc(500ms + var(--n, 0) * 70ms);
+  }
+
+  .paper-rail .paper-fact {
+    animation: paper-fade 700ms ease both;
+    animation-delay: calc(560ms + var(--n, 0) * 70ms);
+  }
+
+  .papers-page .papers-intro > * {
+    animation: paper-rise 1000ms var(--paper-soft) both;
+  }
+
+  .papers-page .papers-intro > :nth-child(2) {
+    animation-delay: 90ms;
+  }
+
+  .papers-page .papers-intro > :nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  .papers-filters {
+    animation: paper-fade 700ms ease 300ms both;
+  }
+}
+
+@keyframes paper-ink {
+  from {
+    color: #c2c1ba;
+  }
+}
+
+@keyframes paper-wash {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes paper-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes paper-write {
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
+  }
+}
+
+@keyframes paper-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.1rem;
+  }
+}
+
+@keyframes paper-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes paper-rule {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes paper-land {
+  from {
+    opacity: 0;
+    translate: 0 4.5rem;
+    rotate: -1.6deg;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+.paper-sheet-stamp .paper-stamp {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+}
+
+.papers-empty {
+  max-width: 40rem;
+  margin: 0;
+  padding: clamp(2rem, 4vw, 3rem) 0;
+  border-top: 1px solid rgb(255 255 255 / 0.16);
+  color: #b5b5b5;
+  font-size: clamp(1.05rem, 1.4vw, 1.3rem);
+  line-height: 1.6;
+}

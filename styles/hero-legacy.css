@@ -1,0 +1,260 @@
+/* ==========================================================================
+   Hero — append this to globals.css
+   Change --hero-accent to retheme the highlight, underline, chip and dot.
+   ========================================================================== */
+
+.hero {
+  --hero-accent: #f5c451;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(3rem, 8vw, 7rem);
+  width: min(100%, 100rem);
+  min-height: calc(100svh - 5.5rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 5vw, 5rem)
+    clamp(2.5rem, 5vw, 4.5rem);
+}
+
+/* ---- Headline ---------------------------------------------------------- */
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 7.4vw, 8rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+}
+
+.hero-line {
+  display: block;
+  text-wrap: balance;
+  animation: hero-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 110ms + 80ms);
+}
+
+/* Inline chips: sit on the type like a word */
+.hero-chip {
+  position: relative;
+  display: inline-block;
+  width: 1.6em;
+  height: 0.8em;
+  margin-inline: 0.06em;
+  overflow: hidden;
+  border-radius: 0.22em;
+  vertical-align: -0.04em;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-chip:hover {
+  transform: rotate(0deg) scale(1.05);
+}
+
+.hero-chip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-chip img {
+  object-fit: cover;
+}
+
+/* The effect from RiottersHero: highlight wash + hand-drawn double underline */
+.hero-mark {
+  position: relative;
+  display: inline-block;
+  margin-inline: -0.12em;
+  padding-inline: 0.12em;
+  border-radius: 0.08em;
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--hero-accent) 18%, transparent),
+    color-mix(in srgb, var(--hero-accent) 18%, transparent)
+  );
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  animation: hero-wash 700ms cubic-bezier(0.65, 0, 0.35, 1) 700ms forwards;
+}
+
+.hero-underline {
+  position: absolute;
+  bottom: -0.14em;
+  left: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-underline path {
+  stroke: var(--hero-accent);
+  stroke-linecap: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+
+.hero-underline path:nth-child(1) {
+  stroke-width: 3;
+  animation: hero-draw 700ms cubic-bezier(0.65, 0, 0.35, 1) 950ms forwards;
+}
+
+.hero-underline path:nth-child(2) {
+  stroke-width: 2;
+  animation: hero-draw 500ms cubic-bezier(0.65, 0, 0.35, 1) 1250ms forwards;
+}
+
+/* ---- Meta row: shares the projects section's column rhythm -------------- */
+
+.hero-meta {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 2fr) auto;
+  align-items: end;
+  align-items: last baseline;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  animation: hero-fade 700ms ease 700ms both;
+}
+
+.hero-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 500;
+}
+
+.hero-status::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--hero-accent);
+  content: "";
+  animation: hero-pulse 2.6s ease-out 1.6s 3;
+}
+
+.hero-description {
+  max-width: 34rem;
+  margin: 0;
+  color: #b5b5b5;
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  line-height: 1.6;
+}
+
+.hero-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.6rem;
+  padding-block: 0.25rem;
+  color: inherit;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.hero-cta::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-cta:hover::after,
+.hero-cta:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.hero-cta svg {
+  transition: translate 220ms ease;
+}
+
+.hero-cta:hover svg,
+.hero-cta:focus-visible svg {
+  translate: 0 0.2rem;
+}
+
+@media (max-width: 56rem) {
+  .hero-meta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .hero-cta {
+    justify-self: start;
+  }
+}
+
+/* ---- Motion ------------------------------------------------------------- */
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hero-wash {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@keyframes hero-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hero-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--hero-accent) 55%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-line,
+  .hero-meta,
+  .hero-status::before {
+    animation: none;
+  }
+
+  .hero-mark {
+    background-size: 100% 100%;
+    animation: none;
+  }
+
+  .hero-underline path {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+
+  .hero-chip,
+  .hero-cta::after,
+  .hero-cta svg {
+    transition: none;
+  }
+}
+
+

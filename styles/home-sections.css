@@ -1,0 +1,341 @@
+/* ---- About -------------------------------------------------------------- */
+
+.projects-section.about-section {
+  background: #f3efe7;
+  color: #161616;
+}
+
+.about-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(15rem, 0.7fr);
+  align-items: start;
+  gap: clamp(3rem, 7vw, 8rem);
+}
+
+.about-heading-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.35fr) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 3rem);
+  margin-bottom: clamp(2rem, 4vw, 3.5rem);
+}
+
+.about-heading-row h2 {
+  max-width: 46rem;
+  margin: 0;
+  font-size: clamp(2.9rem, 6vw, 6rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+}
+
+.about-copy {
+  max-width: 46rem;
+  margin-left: clamp(0rem, 8vw, 10rem);
+}
+
+.about-copy p {
+  margin: 0 0 1.25rem;
+  color: #333;
+  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  line-height: 1.7;
+}
+
+.about-signature {
+  margin: 2.5rem 0 0 clamp(0rem, 8vw, 10rem);
+  color: #161616;
+  font-family: var(--font-hand);
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+
+.about-side {
+  display: grid;
+  gap: 2.5rem;
+  padding-top: 0.4rem;
+}
+
+.about-side-title {
+  margin: 0 0 1rem;
+  color: #6a6a6a;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.about-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-services li {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #cfc8bb;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.about-location {
+  margin: 0 0 1.25rem;
+  color: #333;
+  line-height: 1.6;
+}
+
+.about-contact {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+/* ---- Experience --------------------------------------------------------- */
+
+.projects-section.experience-section {
+  background: #fff;
+  color: #161616;
+}
+
+.experience-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #d8d8d8;
+  list-style: none;
+}
+
+.experience-item {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.45fr) minmax(0, 2fr);
+  gap: clamp(1.5rem, 4vw, 5rem);
+  padding: clamp(1.75rem, 3vw, 2.75rem) 0;
+  border-bottom: 1px solid #d8d8d8;
+}
+
+.experience-period,
+.experience-location {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.experience-period {
+  font-weight: 500;
+}
+
+.experience-location {
+  margin-top: 0.35rem;
+  color: #6a6a6a;
+}
+
+.experience-title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.experience-title-row h3 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.experience-role {
+  margin: 0.35rem 0 0;
+  color: #555;
+  line-height: 1.5;
+}
+
+.experience-logo {
+  width: 3rem;
+  height: 3rem;
+  flex: 0 0 auto;
+  border: 1px solid #e2e2e2;
+  background: #f7f7f7;
+  object-fit: contain;
+}
+
+.experience-description {
+  max-width: 52rem;
+  margin: 1.1rem 0 0;
+  color: #333;
+  font-size: 1rem;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+/* ---- Contact ------------------------------------------------------------ */
+
+.projects-section.contact-section {
+  background: #101010;
+  color: #fff;
+  color: #fff;
+}
+
+.contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(20rem, 1.2fr);
+  align-items: start;
+  gap: clamp(3rem, 7vw, 8rem);
+}
+
+.contact-intro h2 {
+  max-width: 34rem;
+  margin: 0 0 1.5rem;
+  font-size: clamp(3rem, 6.5vw, 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+}
+
+.contact-intro > p:not(.projects-eyebrow):not(.contact-location) {
+  max-width: 32rem;
+  margin: 0 0 1.75rem;
+  color: #c9c9c9;
+  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+  line-height: 1.7;
+}
+
+.contact-email {
+  display: inline-block;
+  border-bottom: 1px solid #f5c451;
+  color: #f5c451;
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.contact-location {
+  margin: 2rem 0 0;
+  color: #9a9a9a;
+  font-size: 0.85rem;
+}
+
+.contact-form {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid #333;
+  background: #1d1d1d;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.form-label {
+  color: #d8d8d8;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  border: 1px solid #414141;
+  border-radius: 0;
+  background: #141414;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  padding: 0.85rem 1rem;
+}
+
+.form-textarea {
+  min-height: 10rem;
+  resize: vertical;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: #777;
+  opacity: 1;
+}
+
+.form-input:focus,
+.form-textarea:focus {
+  border-color: #f5c451;
+  outline: 0;
+  box-shadow: 0 0 0 2px #f5c45133;
+}
+
+.form-input:disabled,
+.form-textarea:disabled,
+.form-submit:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.form-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 0;
+  background: #f5c451;
+  color: #161616;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.85rem 1.2rem;
+  transition: background 180ms ease;
+}
+
+.form-submit:hover,
+.form-submit:focus-visible {
+  background: #ffd76e;
+}
+
+.form-direct {
+  color: #cfcfcf;
+  font-size: 0.85rem;
+  text-underline-offset: 0.2em;
+}
+
+.form-status-slot {
+  min-height: 1.4rem;
+}
+
+.form-status {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.form-success {
+  color: #a9e7b2;
+}
+
+.form-error {
+  color: #ffab9b;
+}
+
+.form-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+

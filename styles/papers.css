@@ -1,0 +1,300 @@
+/* ==========================================================================
+   Papers. Append this to globals.css (after the intro-hero styles).
+   --paper-accent recolours the markers, dots and stamps.
+   Layout reuses the projects section's column rhythm so the page reads as one grid.
+   Every "start hidden" state sits inside prefers-reduced-motion: no-preference.
+   ========================================================================== */
+
+.papers-section,
+.papers-page,
+.paper-page {
+  --paper-accent: #f5c451;
+  --paper-accent-ink: #cf9500; /* the accent, darkened to read on paper */
+  --paper-sheet: #f3f3f0;
+  --paper-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --paper-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  background: #161616;
+  color: #fff;
+}
+
+.projects-section.papers-section {
+  background: #161616;
+  color: #fff;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .papers-section,
+  .papers-page,
+  .paper-page {
+    --paper-pop: linear(0, 0.0831, 0.275, 0.5041, 0.7209, 0.8967, 1.0204, 1.0931, 1.1234, 1.123, 1.1039, 1.0762, 1.0475, 1.0226, 1.0038, 0.9917, 0.9856, 0.9841, 0.9855, 0.9887, 0.9924, 0.9958, 0.9985, 1.0004, 1.0015, 1.002, 1.0019, 1.0016, 1.0012, 1.0007, 1.0003, 1);
+    --paper-soft: linear(0, 0.0847, 0.2628, 0.4583, 0.6326, 0.7705, 0.8705, 0.9374, 0.9785, 1.0013, 1.0119, 1.0151, 1.0143, 1.0118, 1.0089, 1.0061, 1.0039, 1.0023, 1.0011, 1.0004, 1);
+  }
+}
+
+.papers-container {
+  width: min(100%, 100rem);
+  margin-inline: auto;
+  padding: clamp(4rem, 8vw, 8rem) clamp(1.25rem, 5vw, 5rem);
+}
+
+/* ---- Intro: same three columns as .projects-intro ------------------------ */
+
+.papers-intro {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 2fr) auto;
+  align-items: start;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  margin-bottom: clamp(3rem, 7vw, 7rem);
+}
+
+.papers-eyebrow {
+  margin: 0;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 500;
+}
+
+.papers-intro h1,
+.papers-intro h2 {
+  margin: 0;
+  font-size: clamp(3rem, 7vw, 7rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+}
+
+.papers-view-all {
+  position: relative;
+  justify-self: end;
+  padding-block: 0.25rem;
+  color: inherit;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.papers-view-all::after,
+.paper-back::after,
+.paper-next::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.papers-view-all:hover::after,
+.papers-view-all:focus-visible::after,
+.paper-back:hover::after,
+.paper-back:focus-visible::after,
+.paper-next:hover::after,
+.paper-next:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* ---- Filters (index page) ------------------------------------------------- */
+
+.papers-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.papers-filter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 240ms ease,
+    color 240ms ease,
+    border-color 240ms ease;
+}
+
+.papers-filter-count {
+  color: #8a8a8a;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+
+.papers-filter:hover {
+  border-color: rgb(255 255 255 / 0.6);
+}
+
+.papers-filter[aria-pressed="true"] {
+  border-color: #fff;
+  background: #fff;
+  color: #161616;
+}
+
+.papers-filter[aria-pressed="true"] .papers-filter-count {
+  color: #5c5c5c;
+}
+
+.papers-filter:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* ---- Rows ----------------------------------------------------------------- */
+
+.papers-list {
+  position: relative;
+}
+
+.papers-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.papers-row {
+  position: relative;
+}
+
+.papers-row::before,
+.papers-row:last-child::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgb(255 255 255 / 0.16);
+  content: "";
+  transform-origin: left;
+}
+
+.papers-row::before {
+  top: 0;
+}
+
+.papers-row:last-child::after {
+  bottom: 0;
+}
+
+.papers-row-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 2fr) minmax(9rem, auto);
+  align-items: baseline;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  padding-block: clamp(1.5rem, 3vw, 2.75rem);
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 320ms ease;
+}
+
+/* The row's top rule turns gold from the left as the pointer arrives. */
+.papers-row-link::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--paper-accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 640ms var(--paper-soft);
+}
+
+.papers-row-link:hover::before,
+.papers-row-link:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.papers-row-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.papers-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.papers-type {
+  color: #8a8a8a;
+  font-weight: 400;
+}
+
+.papers-row-main {
+  display: block;
+  min-width: 0;
+  transition: translate 600ms var(--paper-pop);
+}
+
+.papers-row-title {
+  display: block;
+  max-width: 30ch;
+  font-size: clamp(1.55rem, 2.9vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.papers-row-venue {
+  display: block;
+  margin-top: 0.85rem;
+  color: #8a8a8a;
+  font-size: clamp(0.9rem, 1.05vw, 1.05rem);
+  line-height: 1.4;
+}
+
+.papers-row-status {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.6rem;
+  font-size: clamp(0.95rem, 1.1vw, 1.1rem);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.papers-row-status i {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--paper-accent);
+  border-radius: 50%;
+}
+
+.papers-row-status[data-status="published"] i {
+  background: var(--paper-accent);
+}
+
+.papers-row-status[data-status="under-review"] i {
+  border-style: dashed;
+}
+
+@media (hover: hover) {
+  .papers-rows:has(.papers-row-link:hover) .papers-row-link:not(:hover),
+  .papers-rows:has(.papers-row-link:focus-visible) .papers-row-link:not(:focus-visible) {
+    opacity: 0.34;
+  }
+
+  .papers-row-link:hover .papers-row-main,
+  .papers-row-link:focus-visible .papers-row-main {
+    translate: 0.75rem 0;
+  }
+}
+
+/* ---- The floating first page --------------------------------------------- */

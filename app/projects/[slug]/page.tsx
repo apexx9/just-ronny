@@ -1,126 +1,198 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProjects } from "@/lib/notion";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { getProject } from "@/lib/notion";
+import { pageMetadata } from "@/utils/seo";
 
-export const instant = false;
+interface ProjectPageProps {
+  params: Promise<{ slug: string }>;
+}
 
 export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+}: ProjectPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = (await getProjects()).find((item) => item.slug === slug);
-  if (!project) return {};
+  const project = await getProject(slug);
 
-  return {
+  if (!project) {
+    notFound();
+  }
+
+  return pageMetadata({
     title: project.title,
-    description: project.summary,
-    openGraph: {
-      type: "website",
-      title: project.title,
-      description: project.summary,
-      images: [
-        {
-          url: `/projects/${slug}/opengraph-image`,
-          width: 1200,
-          height: 630,
-          alt: project.title,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: project.title,
-      description: project.summary,
-      images: [`/projects/${slug}/opengraph-image`],
-    },
-  };
+    description: project.summary || project.description || project.title,
+    path: `/projects/${project.slug}`,
+    image: null,
+  });
 }
 
-export default async function ProjectPage({
-  params,
+function DetailSection({
+  title,
+  children,
 }: {
-  params: Promise<{ slug: string }>;
+  title: string;
+  children: string | undefined;
 }) {
-  const { slug } = await params;
-  const project = (await getProjects()).find((item) => item.slug === slug);
-  if (!project) notFound();
+  if (!children) return null;
 
   return (
-    <main className="blog-post-page">
-      <div className="editorial-column">
-        <header className="blog-post-header">
-          <Link className="about-link blog-back" href="/#work">
-            ← Back to work
+    <section className="project-detail-section">
+      <h2>{title}</h2>
+      <p>{children}</p>
+    </section>
+  );
+}
+
+async function ProjectDetail({ params }: ProjectPageProps) {
+  const { slug } = await params;
+  const project = await getProject(slug);
+
+  if (!project) {
+    notFound();
+  }
+
+  const links = [
+    project.liveUrl
+      ? { label: "Live site", href: project.liveUrl, external: true }
+      : null,
+    project.githubUrl
+      ? { label: "GitHub", href: project.githubUrl, external: true }
+      : null,
+  ].filter(Boolean) as { label: string; href: string; external: boolean }[];
+
+  const facts: [string, string][] = [
+    ...(project.client
+      ? [["Client", project.client] as [string, string]]
+      : []),
+    ...(project.role ? [["Role", project.role] as [string, string]] : []),
+    ...(project.period ? [["Year", project.period] as [string, string]] : []),
+    ...(project.discipline
+      ? [["Field", project.discipline] as [string, string]]
+      : []),
+  ];
+
+  return (
+    <article className="project-detail">
+      <div className="projects-container">
+        <div className="project-detail-topline">
+          <Link className="project-detail-back" href="/projects">
+            <ArrowLeft aria-hidden="true" size={16} />
+            <span>All work</span>
           </Link>
-          <h1 className="blog-post-title">{project.title}</h1>
-          {project.discipline && <p className="project-discipline">{project.discipline}</p>}
-          {project.summary && <p className="blog-post-summary">{project.summary}</p>}
+          <span>{project.discipline}</span>
+        </div>
+
+        <header className="project-detail-header">
+          <h1>{project.title}</h1>
+          {project.summary ? (
+            <p className="project-detail-excerpt">{project.summary}</p>
+          ) : null}
         </header>
 
-        {project.image.src && (
+        {project.image.src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            className="blog-post-cover"
+            className="project-detail-cover"
             src={project.image.src}
             alt={project.image.alt}
+            loading="eager"
+            decoding="async"
           />
+        ) : (
+          <div className="project-detail-cover project-detail-cover--empty">
+            <span aria-hidden="true">{project.title.slice(0, 1)}</span>
+          </div>
         )}
 
-        <article className="blog-article">
-          {project.overview && (
-            <section>
-              <h2>Overview</h2>
-              <p>{project.overview}</p>
-            </section>
-          )}
-          {project.challenge && (
-            <section>
-              <h2>Challenge</h2>
-              <p>{project.challenge}</p>
-            </section>
-          )}
-          {project.approach && (
-            <section>
-              <h2>Approach</h2>
-              <p>{project.approach}</p>
-            </section>
-          )}
-          {!!project.features?.length && (
-            <section>
-              <h2>Features</h2>
-              <ul className="case-list">
-                {project.features.map((feature) => <li key={feature}>{feature}</li>)}
-              </ul>
-            </section>
-          )}
-          {!!project.techStack?.length && (
-            <section>
-              <h2>Tech</h2>
-              <div className="blog-tags">
-                {project.techStack.map((tech) => (
-                  <span className="blog-tag" key={tech}>{tech}</span>
+        <div className="project-detail-body">
+          <aside className="project-detail-rail" aria-label="Project details">
+            {facts.length ? (
+              <dl className="project-detail-facts">
+                {facts.map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+
+            {project.techStack.length ? (
+              <div className="project-detail-stack">
+                <h2>Stack</h2>
+                <ul>
+                  {project.techStack.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {links.length ? (
+              <div className="project-detail-links">
+                {links.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <ArrowUpRight aria-hidden="true" size={16} />
+                    <span>{link.label}</span>
+                  </a>
                 ))}
               </div>
-            </section>
-          )}
-        </article>
+            ) : null}
+          </aside>
 
-        <footer className="blog-post-footer">
-          {project.liveUrl && (
-            <a className="pill-button" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-              Visit project ↗
-            </a>
-          )}
-          {project.githubUrl && (
-            <a className="pill-button" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-              View source ↗
-            </a>
-          )}
-        </footer>
+          <div className="project-detail-content">
+            <DetailSection title="Overview">{project.overview}</DetailSection>
+            <DetailSection title="The challenge">{project.challenge}</DetailSection>
+            <DetailSection title="The approach">{project.approach}</DetailSection>
+
+            {!project.overview && !project.challenge && !project.approach ? (
+              <section className="project-detail-section">
+                <h2>Overview</h2>
+                <p>{project.description}</p>
+              </section>
+            ) : null}
+
+            {project.features.length ? (
+              <section className="project-detail-section">
+                <h2>What it does</h2>
+                <ul className="project-detail-features">
+                  {project.features.map((feature) => (
+                    <li key={feature}>{feature}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="project-detail-footer">
+          <Link className="project-detail-return" href="/projects">
+            <ArrowLeft aria-hidden="true" size={16} />
+            <span>Back to all work</span>
+          </Link>
+          <Link className="project-detail-contact" href="/#contact">
+            <span>Build something similar</span>
+            <ArrowUpRight aria-hidden="true" size={18} />
+          </Link>
+        </div>
       </div>
+    </article>
+  );
+}
+
+export default function ProjectPage(props: ProjectPageProps) {
+  return (
+    <main className="project-page">
+      <Suspense fallback={<div className="project-detail project-loading" />}>
+        <ProjectDetail {...props} />
+      </Suspense>
     </main>
   );
 }

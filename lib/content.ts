@@ -1,6 +1,6 @@
 export type Project = {
   id: string;
-  slug?: string;
+  slug: string;
   name: string;
   title: string;
   discipline: string;
@@ -15,65 +15,117 @@ export type Project = {
     alt: string;
     fallbackSrc?: string;
   };
+  client?: string;
   company?: { label: string; href: string };
-  // Rich case-study fields — populated from Notion, optional for local data.
   description?: string;
   overview?: string;
   challenge?: string;
   approach?: string;
-  features?: string[];
-  techStack?: string[];
+  features: string[];
+  techStack: string[];
   liveUrl?: string;
   githubUrl?: string;
+  featured?: boolean;
+  order?: number;
 };
 
-export const site = {
-  name: "Aaron Nartey",
-  location: "Accra, Ghana",
-  timeZone: "Africa/Accra",
-  role: "Software Developer & Mechatronics Engineer",
-  contactHref: "mailto:aaronnartey001@gmail.com",
-  heroTagline: "I build software and intelligent systems that connect code, electronics, and the real world.",
-  availability: "Open to new work",
-  socials: [
-    { id: "github", label: "GitHub", href: "https://github.com/apexx9" },
-    {
-      id: "linkedin",
-      label: "LinkedIn",
-      href: "https://www.linkedin.com/",
-    },
-    { id: "x", label: "X", href: "https://x.com/" },
-    {
-      id: "instagram",
-      label: "Instagram",
-      href: "https://www.instagram.com/__aaro.nn",
-    },
-  ],
-
-instagram: {
-  handle: "@__aaro.nn",
-  name: "Aaron 🖤",            // optional
-  bio: "{gh}{gb} 黑色†",
-  href: "https://instagram.com/__aaro.nn",
-  avatar: null,
-  followers: 1074,             // a number becomes "12.4K"; a string is shown as written
-  following: 310,               // optional
-  posts: 86,                    // optional
-},
-  github: {
-    handle: "apexx9",
-    href: "https://github.com/apexx9",
-  },
-  services: [
-    "Software development",
-    "Mechatronics systems",
-    "Embedded systems",
-    "Automation & IoT",
-  ],
-  about: {
-    intro: "Hi, I'm",
-    description: "a software developer and mechatronics engineer",
-    experience:
-      "I build practical digital products and hardware-integrated systems end to end. My work spans software, embedded electronics, automation, and the interfaces that bring connected systems together.",
-  },
+export type Experience = {
+  id: string;
+  company: string;
+  role: string;
+  period: string;
+  location: string;
+  description: string;
+  order: number;
+  logo: string | null;
 };
+
+export type BlogPost = {
+  id: string;
+  slug: string;
+  title: string;
+  date: string;
+  tags: string[];
+  summary: string;
+  readingTime: string;
+  coverImage: string | null;
+  content: string;
+  featured: boolean;
+};
+
+export type PaperStatus = "published" | "preprint" | "under-review";
+export type VenueType = "journal" | "conference" | "preprint";
+
+export type Paper = {
+  slug: string;
+  title: string;
+  highlight?: string;
+  authors: string[];
+  venue: string;
+  venueType: VenueType;
+  date: string;
+  status: PaperStatus;
+  abstract: string;
+  mark?: string;
+  contributions?: string[];
+  keywords?: string[];
+  doi?: string;
+  arxiv?: string;
+  pdf?: string;
+  code?: string;
+  volume?: string;
+  issue?: string;
+  pages?: string;
+  figure?: { src: string; alt: string; caption: string };
+};
+
+export const SELF = "Aaron Nartey";
+
+export const statusLabel: Record<PaperStatus, string> = {
+  published: "Published",
+  preprint: "Preprint",
+  "under-review": "Under review",
+};
+
+export const typeLabel: Record<VenueType, string> = {
+  journal: "Journal",
+  conference: "Conference",
+  preprint: "Preprint",
+};
+
+export function paperYear(paper: Paper): string {
+  return paper.date.slice(0, 4);
+}
+
+export function formatDate(date: string | null | undefined): string {
+  if (!date) return "";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleDateString("en-CA", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+export function formatLongDate(date: string | null | undefined): string {
+  if (!date) return "";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function readingTime(html: string): string {
+  const words = html
+    .replace(/<[^>]+>/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return `${Math.max(1, Math.ceil(words / 200))} min read`;
+}

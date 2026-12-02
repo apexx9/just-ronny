@@ -1,0 +1,61 @@
+/* ---- Footer refinements ------------------------------------------------- */
+
+.footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-socials a {
+  color: #c4c4c4;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.footer-socials a:hover,
+.footer-socials a:focus-visible {
+  color: #fff;
+}
+
+.footer-signup-form {
+  position: relative;
+}
+
+.footer-newsletter .footer-signup,
+.footer-signup-form .footer-signup {
+  position: relative;
+}
+
+.footer-signup-status {
+  min-height: 1.2rem;
+  margin: 0.55rem 0 0;
+  color: #a7a7a7;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.footer-signup-status[data-status="success"] {
+  color: #a9e7b2;
+}
+
+.footer-signup-status[data-status="error"] {
+  color: #ffab9b;
+}
+
+.site-footer-bottom {
+  align-items: end;
+}
+
+.site-footer-bottom p:first-child {
+  grid-column: 1 / span 2;
+}
+
+.site-footer-bottom .footer-note {
+  grid-column: 3;
+  text-align: right;
+}
+

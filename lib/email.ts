@@ -489,3 +489,100 @@ ${SITE_URL} · ${formatDate(receivedAt)}`;
     text,
   };
 }
+
+/* ── Newsletter confirmation ─────────────────────────── */
+
+function subscriberTicket(email: string, date: Date): string {
+  const input = `${email.trim().toLowerCase()}|${date.getTime()}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const hex = (hash >>> 0).toString(16).toUpperCase().padStart(8, "0");
+  return `SUB-${hex.slice(0, 6)}`;
+}
+
+export function newsletterConfirmationEmail(
+  email: string,
+  subscribedAt = new Date(),
+): RenderedEmail {
+  const ticket = subscriberTicket(email, subscribedAt);
+  const safeEmail = escapeHtml(email);
+
+  const inner = `
+                ${pill("Subscription confirmed")}
+
+                <h1
+                  class="c-ink h1"
+                  style="margin:24px 0 14px;font-family:${SANS};font-size:38px;line-height:1.08;font-weight:600;letter-spacing:-0.035em;color:${C.ink};word-break:break-word;"
+                >You&rsquo;re on the list.</h1>
+                <p class="c-muted" style="margin:0;font-family:${SANS};font-size:16px;line-height:1.7;color:${C.muted};">
+                  Thanks for signing up with <span class="c-ink" style="color:${C.ink};">${safeEmail}</span>. I send the occasional note about software, electronics, and the things I am building &mdash; nothing noisy.
+                </p>
+
+                ${divider(30)}
+
+                ${label("What to expect", "margin-bottom:14px;")}
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td
+                      class="c-soft c-bl c-quote"
+                      style="background:${C.soft};border-left:2px solid ${C.ink};border-radius:4px 10px 10px 4px;padding:20px 22px;font-family:${SANS};font-size:15px;line-height:1.7;color:#55554f;"
+                    >
+                      Field notes from real projects, short essays on embedded systems and mechatronics, and the tools I reach for when a build gets difficult.
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:30px 0 0;">
+                  <tr>
+                    <td class="c-btn" style="background:${C.ink};border-radius:999px;">
+                      <a
+                        href="${escapeHtml(`${SITE_URL}/writing`)}"
+                        style="display:inline-block;padding:14px 26px;font-family:${SANS};font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;white-space:nowrap;"
+                      >Read the latest &rarr;</a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p class="c-muted" style="margin:28px 0 0;font-family:${SANS};font-size:14px;line-height:1.6;color:${C.muted};">
+                  Want to leave the list? Reply to this email and I&rsquo;ll remove you.
+                </p>
+
+                ${divider(30)}
+
+                <p class="c-muted" style="margin:0 0 2px;font-family:${SANS};font-size:15px;color:${C.muted};">Talk soon,</p>
+                <p
+                  class="c-ink"
+                  style="margin:0;font-family:${SERIF};font-style:italic;font-size:32px;line-height:1.2;letter-spacing:-0.01em;color:${C.ink};"
+                >${OWNER_FIRST}</p>`;
+
+  const text = `SUBSCRIPTION CONFIRMED · ${ticket}
+
+You're on the list.
+
+Thanks for signing up with ${email}. I send the occasional note about software, electronics, and the things I am building — nothing noisy.
+
+What to expect:
+Field notes from real projects, short essays on embedded systems and mechatronics, and the tools I reach for when a build gets difficult.
+
+Read the latest: ${SITE_URL}/writing
+
+Want to leave the list? Reply to this email and I'll remove you.
+
+Talk soon,
+${OWNER_FIRST}
+
+${SITE_URL} · ${formatDate(subscribedAt)}`;
+
+  return {
+    subject: "You're on the list",
+    html: shell(inner, {
+      preheader: "Subscription confirmed. Here is what to expect.",
+      ticket,
+      footerLabel: `Newsletter · ${ticket}`,
+    }),
+    text,
+  };
+}

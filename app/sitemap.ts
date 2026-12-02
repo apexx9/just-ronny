@@ -1,60 +1,66 @@
-// app/sitemap.ts → served at /sitemap.xml. Submit this URL in Google Search Console.
 import type { MetadataRoute } from "next";
-import { getAllProjects, getPosts } from "@/lib/data";
-import { absoluteUrl } from "@/lib/site";
+import { getBlogPosts, getPapers, getProjects } from "@/lib/notion";
+import { siteUrl } from "@/utils/seo";
 
-function safeDate(value: string | undefined): Date | undefined {
+function date(value: string): Date | undefined {
   if (!value) return undefined;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? undefined : d;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let posts: Awaited<ReturnType<typeof getPosts>> = [];
-  let projects: Awaited<ReturnType<typeof getAllProjects>> = [];
+  const [projects, posts, papers] = await Promise.all([
+    getProjects(),
+    getBlogPosts(),
+    getPapers(),
+  ]);
 
-  // A Notion hiccup must never take the whole sitemap down.
-  try {
-    posts = await getPosts();
-  } catch (error) {
-    console.error("sitemap: could not load posts", error);
-  }
-  try {
-    projects = await getAllProjects();
-  } catch (error) {
-    console.error("sitemap: could not load projects", error);
-  }
-
-  const postDates = posts
-    .map((p) => safeDate(p.date))
-    .filter((d): d is Date => Boolean(d));
-  const latestPost = postDates.length
-    ? new Date(Math.max(...postDates.map((d) => d.getTime())))
-    : undefined;
-
-  return [
+  const staticRoutes: MetadataRoute.Sitemap = [
     {
-      url: absoluteUrl("/"),
-      lastModified: latestPost ?? new Date(),
+      url: siteUrl,
+      lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 1,
     },
     {
-      url: absoluteUrl("/blog"),
-      lastModified: latestPost,
+      url: `${siteUrl}/projects`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.9,
+    },
+    {
+      url: `${siteUrl}/writing`,
+      lastModified: new Date(),
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    ...projects.map((project) => ({
-      url: absoluteUrl(`/projects/${project.slug}`),
-      changeFrequency: "monthly" as const,
-      priority: 0.7,
-    })),
-    ...posts.map((post) => ({
-      url: absoluteUrl(`/blog/${post.slug}`),
-      lastModified: safeDate(post.date),
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
+    {
+      url: `${siteUrl}/papers`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ];
+
+  const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
+    url: `${siteUrl}/projects/${project.slug}`,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  const postRoutes: MetadataRoute.Sitemap = posts.map((post) => ({
+    url: `${siteUrl}/writing/${post.slug}`,
+    lastModified: date(post.date),
+    changeFrequency: "yearly",
+    priority: 0.6,
+  }));
+
+  const paperRoutes: MetadataRoute.Sitemap = papers.map((paper) => ({
+    url: `${siteUrl}/papers/${paper.slug}`,
+    lastModified: date(paper.date),
+    changeFrequency: "yearly",
+    priority: 0.7,
+  }));
+
+  return [...staticRoutes, ...projectRoutes, ...postRoutes, ...paperRoutes];
 }

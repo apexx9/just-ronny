@@ -1,66 +1,36 @@
-# Ronny Portfolio
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-Portfolio for Aaron Nartey, a software developer and mechatronics engineer based in Accra, Ghana.
+## Getting Started
 
-## Run locally
+First, run the development server:
 
 ```bash
-pnpm install
+npm run dev
+# or
+yarn dev
+# or
 pnpm dev
+# or
+bun dev
 ```
 
-Open `http://localhost:3000`.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-## Notion content
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-Projects and blog posts are loaded only from Notion. Add the following to the ignored local `.env` file or your deployment provider's environment settings:
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-```text
-NOTION_API_KEY=
-NOTION_PROJECTS_DATABASE_ID=
-NOTION_BLOG_DATABASE_ID=
-```
+## Learn More
 
-These three Notion values are required to show projects and blog posts. Share both databases with the Notion integration used for `NOTION_API_KEY`.
+To learn more about Next.js, take a look at the following resources:
 
-The contact form sends email through Brevo. These are required for message delivery:
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-```text
-BREVO_API_KEY=
-BREVO_FROM_EMAIL=
-BREVO_TO_EMAIL=
-```
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
-`BREVO_FROM_EMAIL` must be a sender address verified in Brevo. Optional configuration:
+## Deploy on Vercel
 
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `BREVO_FROM_NAME` | Sender display name | `Aaron` |
-| `NEXT_PUBLIC_SITE_URL` | Canonical site URL, metadata, and contact email links | `https://ronny.tech` |
-| `NEXT_PUBLIC_GITHUB_HANDLE` | GitHub contribution activity | `apexx9` |
-| `NEXT_PUBLIC_CONTACT_ENDPOINT` | Override the contact form API endpoint | `/api/contact` |
-| `NOTION_EXPERIENCE_DATABASE_ID` | Notion experience database; currently not shown on the homepage | unset |
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
-No environment variables are needed just to build or start the site. Without the Notion settings, project and blog lists remain empty; without the Brevo settings, the contact form cannot send messages.
-
-### Projects database properties
-
-- `Title` — title
-- `Slug` — rich text
-- `Category` — select
-- `Year` — date
-- `Client` — rich text
-- `Role` — rich text
-- `Duration` — rich text
-- `Description` — rich text
-- `Overview` — rich text
-- `Challenge` — rich text
-- `Approach` — rich text
-- `Features` — multi-select
-- `Tech Stack` — multi-select
-- `Live URL` — URL
-- `Github URL` — URL
-- `Featured` — checkbox
-- `Order` — number
-
-Set a cover image on each Notion project page. Projects and blog posts are not populated from local sample data.
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

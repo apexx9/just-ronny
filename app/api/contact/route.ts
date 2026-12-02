@@ -1,74 +1,32 @@
+import { sendBrevo } from "@/lib/brevo";
 import { ownerNotificationEmail, visitorAutoReplyEmail } from "@/lib/email";
-
-const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
 /* Reuse an in-memory cooldown per IP so a single visitor can't hammer the
    inbox. Reset on cold start — good enough for a portfolio contact form. */
 const lastSent = new Map<string, number>();
 const COOLDOWN_MS = 30_000;
 
-/* Very small guard: reject obvious bots that fill a hidden field, and let
-   humans through. No CAPTCHA, no friction. */
 function isHoneypotTripped(body: Record<string, unknown>): boolean {
   return Boolean(body.company || body.website || body.url);
 }
 
-async function sendBrevo(message: {
-  to: { email: string; name?: string }[];
-  subject: string;
-  htmlContent: string;
-  textContent: string;
-  replyTo?: { email: string; name?: string };
-}): Promise<{ ok: boolean; status: number; detail?: string }> {
-  const apiKey = process.env.BREVO_API_KEY;
-  if (!apiKey) return { ok: false, status: 500, detail: "BREVO_API_KEY missing" };
-
-  const fromEmail = process.env.BREVO_FROM_EMAIL;
-  const fromName = process.env.BREVO_FROM_NAME || "Aaron";
-  if (!fromEmail) return { ok: false, status: 500, detail: "BREVO_FROM_EMAIL missing" };
-
-  try {
-    const res = await fetch(BREVO_ENDPOINT, {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        "api-key": apiKey,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        sender: { email: fromEmail, name: fromName },
-        to: message.to,
-        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
-        subject: message.subject,
-        htmlContent: message.htmlContent,
-        textContent: message.textContent,
-      }),
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        detail: data?.message || `Brevo ${res.status}`,
-      };
-    }
-    return { ok: true, status: res.status };
-  } catch (error) {
-    return {
-      ok: false,
-      status: 502,
-      detail: error instanceof Error ? error.message : "network error",
-    };
-  }
-}
-
 export async function POST(request: Request) {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 20_000) {
+    return Response.json(
+      { ok: false, error: "That message is too large." },
+      { status: 413 },
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ ok: false, error: "Invalid JSON body." }, { status: 400 });
+    return Response.json(
+      { ok: false, error: "Invalid JSON body." },
+      { status: 400 },
+    );
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -78,19 +36,21 @@ export async function POST(request: Request) {
   if (!name || !email || !message) {
     return Response.json(
       { ok: false, error: "Please fill in name, email and message." },
-      { status: 400 }
+      { status: 400 },
     );
   }
+
   if (name.length > 200 || email.length > 320 || message.length > 5000) {
     return Response.json(
       { ok: false, error: "One of the fields is too long." },
-      { status: 400 }
+      { status: 400 },
     );
   }
+
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return Response.json(
       { ok: false, error: "That email address doesn't look right." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -106,7 +66,7 @@ export async function POST(request: Request) {
   if (previous && now - previous < COOLDOWN_MS) {
     return Response.json(
       { ok: false, error: "You just sent a message — give it a moment." },
-      { status: 429 }
+      { status: 429 },
     );
   }
 
@@ -114,7 +74,7 @@ export async function POST(request: Request) {
   if (!toEmail) {
     return Response.json(
       { ok: false, error: "Server misconfiguration." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -145,8 +105,11 @@ export async function POST(request: Request) {
   if (!notifyResult.ok) {
     console.error("Contact: owner notification failed", notifyResult.detail);
     return Response.json(
-      { ok: false, error: "Couldn't send your message. Please email me directly." },
-      { status: 502 }
+      {
+        ok: false,
+        error: "Couldn't send your message. Please email me directly.",
+      },
+      { status: 502 },
     );
   }
 
