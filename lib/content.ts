@@ -1,6 +1,5 @@
 export type Project = {
   id: string;
-  slug: string;
   name: string;
   title: string;
   discipline: string;
@@ -15,117 +14,134 @@ export type Project = {
     alt: string;
     fallbackSrc?: string;
   };
-  client?: string;
   company?: { label: string; href: string };
+  // Rich case-study fields — populated from Notion, optional for local data.
   description?: string;
   overview?: string;
   challenge?: string;
   approach?: string;
-  features: string[];
-  techStack: string[];
+  features?: string[];
+  techStack?: string[];
   liveUrl?: string;
   githubUrl?: string;
-  featured?: boolean;
-  order?: number;
 };
 
-export type Experience = {
-  id: string;
-  company: string;
-  role: string;
-  period: string;
-  location: string;
-  description: string;
-  order: number;
-  logo: string | null;
+export const site = {
+  name: "Aaron Nartey",
+  location: "Accra, Ghana",
+  timeZone: "Africa/Accra",
+  role: "Software & mechatronics engineer",
+  contactHref: "mailto:aaronnartey001@gmail.com",
+  heroTagline: "I build software that moves and the hardware that moves it.",
+  availability: "Open to new work",
+  socials: [
+    { id: "github", label: "GitHub", href: "https://github.com/apexx9" },
+    {
+      id: "linkedin",
+      label: "LinkedIn",
+      href: "https://www.linkedin.com/in/aaron-nartey-narwortey/",
+    },
+    { id: "x", label: "X", href: "https://x.com/apexxxx_9" },
+    {
+      id: "instagram",
+      label: "Instagram",
+      href: "https://www.instagram.com/__aaro.nn",
+    },
+  ],
+
+instagram: {
+  handle: "@__aaro.nn",
+  name: "Aaron 🖤",            // optional
+  bio: "{gh}{gb} 黑色†",
+  href: "https://instagram.com/__aaro.nn",
+  avatar: null,
+  followers: 1074,             // a number becomes "12.4K"; a string is shown as written
+  following: 310,               // optional
+  posts: 86,                    // optional
+},
+  github: {
+    handle: "apexx9",
+    href: "https://github.com/apexx9",
+  },
+  services: [
+    "Product engineering",
+    "Web development",
+    "Interface design",
+    "Backend & APIs",
+  ],
+  about: {
+    intro: "Hi, I'm",
+    description: "a software and mechatronics engineer",
+    experience:
+      "I build software and physical systems, from web apps and APIs to mechatronics projects that bring code into the real world. I enjoy solving problems simply, making things work reliably, and learning something new along the way.",
+  },
 };
 
-export type BlogPost = {
-  id: string;
-  slug: string;
-  title: string;
-  date: string;
-  tags: string[];
-  summary: string;
-  readingTime: string;
-  coverImage: string | null;
-  content: string;
-  featured: boolean;
-};
-
-export type PaperStatus = "published" | "preprint" | "under-review";
-export type VenueType = "journal" | "conference" | "preprint";
-
-export type Paper = {
-  slug: string;
-  title: string;
-  highlight?: string;
-  authors: string[];
-  venue: string;
-  venueType: VenueType;
-  date: string;
-  status: PaperStatus;
-  abstract: string;
-  mark?: string;
-  contributions?: string[];
-  keywords?: string[];
-  doi?: string;
-  arxiv?: string;
-  pdf?: string;
-  code?: string;
-  volume?: string;
-  issue?: string;
-  pages?: string;
-  figure?: { src: string; alt: string; caption: string };
-};
-
-export const SELF = "Aaron Nartey";
-
-export const statusLabel: Record<PaperStatus, string> = {
-  published: "Published",
-  preprint: "Preprint",
-  "under-review": "Under review",
-};
-
-export const typeLabel: Record<VenueType, string> = {
-  journal: "Journal",
-  conference: "Conference",
-  preprint: "Preprint",
-};
-
-export function paperYear(paper: Paper): string {
-  return paper.date.slice(0, 4);
-}
-
-export function formatDate(date: string | null | undefined): string {
-  if (!date) return "";
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleDateString("en-CA", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    timeZone: "UTC",
-  });
-}
-
-export function formatLongDate(date: string | null | undefined): string {
-  if (!date) return "";
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-export function readingTime(html: string): string {
-  const words = html
-    .replace(/<[^>]+>/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return `${Math.max(1, Math.ceil(words / 200))} min read`;
-}
+export const projects: Project[] = [
+  {
+    id: "project-one",
+    name: "Project One",
+    title: "Project One",
+    discipline: "Product engineering · design and build",
+    summary:
+      "A placeholder for your first case study. Replace the copy and cover art when it's ready.",
+    role: "Design & development",
+    period: "2026",
+    href: "#",
+    image: {
+      src: "/images/work/project-one.png",
+      width: 1440,
+      height: 1000,
+      alt: "Project One cover",
+    },
+  },
+  {
+    id: "project-two",
+    name: "Project Two",
+    title: "Project Two",
+    discipline: "Web application · interface design",
+    summary:
+      "A second placeholder slot. The layout adapts to whatever you put here.",
+    role: "Product design · self-initiated",
+    period: "2026",
+    href: "#",
+    image: {
+      src: "/images/work/project-two.png",
+      width: 1440,
+      height: 1000,
+      alt: "Project Two cover",
+    },
+  },
+  {
+    id: "project-three",
+    name: "Project Three",
+    title: "Project Three",
+    discipline: "Backend & APIs · systems",
+    summary: "A third placeholder slot for a project you're proud of.",
+    role: "Engineering",
+    period: "2025",
+    href: "#",
+    image: {
+      src: "/images/work/project-three.png",
+      width: 1440,
+      height: 900,
+      alt: "Project Three cover",
+    },
+  },
+  {
+    id: "project-four",
+    name: "Project Four",
+    title: "Project Four",
+    discipline: "Creative development · experiment",
+    summary: "A fourth placeholder slot, ready when you are.",
+    role: "Design & development",
+    period: "2025",
+    href: "#",
+    image: {
+      src: "/images/work/project-four.png",
+      width: 1440,
+      height: 900,
+      alt: "Project Four cover",
+    },
+  },
+];
