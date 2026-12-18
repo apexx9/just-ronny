@@ -1934,6 +1934,7 @@ a:focus-visible {
   line-height: 1.6;
 }
 .blog-article img {
+  display: block;
   width: 100%;
   height: auto;
   border-radius: 10px;
@@ -1948,6 +1949,211 @@ a:focus-visible {
 .blog-article hr { border: 0; border-top: 1px solid var(--separator); }
 @media (hover: hover) and (pointer: fine) {
   .blog-article a:hover { text-decoration-color: currentColor; }
+}
+
+/* Blog effects. Each one is made in Notion: see the list in lib/notion.ts. */
+.blog-post-page { --blog-accent: #b8481f; --blog-mark: #f6cdb4; }
+.dark .blog-post-page { --blog-accent: #ee8a5c; --blog-mark: #6b3117; }
+
+/* Keeps wide photos from stretching the text column. */
+.blog-article { grid-template-columns: minmax(0, 1fr); }
+
+.blog-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: none;
+  height: 2px;
+  background: var(--blog-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+@supports (animation-timeline: scroll()) {
+  .blog-progress {
+    display: block;
+    animation: blog-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes blog-progress { to { transform: scaleX(1); } }
+
+.blog-article .blog-lead {
+  color: var(--foreground);
+  font-size: 19px;
+  line-height: 1.55;
+}
+.blog-lead::first-letter {
+  float: left;
+  margin-left: -5px;
+  padding: 10px 12px 0 0;
+  color: var(--blog-accent);
+  font-size: 98px;
+  font-weight: 500;
+  line-height: 0.72;
+}
+
+.blog-article mark {
+  color: inherit;
+  background: linear-gradient(var(--blog-mark), var(--blog-mark)) 0 60% / 100% 82% no-repeat;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .blog-article mark {
+      animation: blog-mark linear both;
+      animation-timeline: view();
+      animation-range: cover 12% cover 32%;
+    }
+  }
+}
+@keyframes blog-mark { from { background-size: 0 82%; } }
+
+.blog-article .blog-figure {
+  justify-self: center;
+  width: min(960px, 100vw - 40px);
+  margin: 20px 0;
+}
+.blog-article .blog-figure img { aspect-ratio: 2 / 1; object-fit: cover; }
+.blog-figure figcaption,
+.blog-note {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.blog-figure figcaption { margin-top: 8px; }
+
+.blog-note {
+  max-width: 340px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+@media (min-width: 1080px) {
+  .blog-with-note { position: relative; }
+  .blog-with-note .blog-note {
+    position: absolute;
+    top: 4px;
+    left: calc(100% + 44px);
+    width: 200px;
+    margin: 0;
+  }
+}
+
+.blog-article .blog-story {
+  display: grid;
+  gap: 16px;
+  margin: 10px 0 10px 12%;
+  color: var(--foreground);
+  font-size: 17px;
+  line-height: 1.65;
+}
+.blog-article .blog-story h1 {
+  margin: 2px 0 6px -4px;
+  color: var(--blog-accent);
+  font-size: clamp(64px, 17vw, 116px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.blog-article .blog-pull {
+  margin: 24px 0;
+  padding: 0;
+  border: 0;
+  color: var(--foreground);
+  font-size: clamp(26px, 6.4vw, 38px);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.blog-article summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--foreground);
+}
+.blog-article summary::-webkit-details-marker { display: none; }
+.blog-article summary:focus-visible {
+  outline: 2px solid var(--blog-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.blog-choices { display: grid; gap: 8px; }
+.blog-choices summary {
+  padding: 12px 16px;
+  border: 1px solid var(--separator);
+  border-radius: 8px;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.blog-choices [open] summary { border-color: var(--blog-accent); }
+.blog-choices details > :not(summary) { padding: 10px 16px 6px; }
+
+.blog-reveal {
+  border-block: 1px solid var(--separator);
+}
+.blog-reveal summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  font-weight: 500;
+}
+.blog-reveal summary::after { content: "+"; font-size: 20px; line-height: 1.2; }
+.blog-reveal[open] summary::after { content: "\2212"; }
+.blog-reveal > :not(summary) { margin-bottom: 14px; }
+
+.blog-article .blog-meter { list-style: none; gap: 0; padding: 0; }
+.blog-meter li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 0;
+  border-top: 1px solid var(--separator);
+}
+.blog-meter li:last-child { border-bottom: 1px solid var(--separator); }
+.blog-meter strong { display: block; color: var(--foreground); font-weight: 500; }
+.blog-bars { display: flex; flex: none; align-items: flex-end; gap: 4px; }
+.blog-bars i {
+  width: 7px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--separator-strong);
+}
+.blog-bars i:nth-child(2) { height: 19px; }
+.blog-bars i:nth-child(3) { height: 24px; }
+.blog-bars i:nth-child(4) { height: 29px; }
+.blog-bars i:nth-child(5) { height: 34px; }
+.blog-bars .on { background: var(--blog-accent); }
+
+.blog-article .blog-path { list-style: none; gap: 0; padding: 0; }
+.blog-path li { position: relative; padding: 0 0 18px 32px; }
+.blog-path li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--blog-accent);
+  border-radius: 50%;
+  background: var(--background);
+}
+.blog-path .now::before,
+.blog-path .done::before { background: var(--blog-accent); }
+.blog-path li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: -8px;
+  left: 5px;
+  border-left: 1px solid var(--hairline);
+}
+.blog-path small { display: block; color: var(--blog-accent); font-size: 12px; }
+@media (hover: hover) and (pointer: fine) {
+  .blog-choices summary:hover { background: var(--faint); }
 }
 .blog-post-footer { margin-top: 32px; }
 @media (hover: hover) and (pointer: fine) {

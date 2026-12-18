@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBlogPostBySlug, getBlogPosts, type BlogPost } from "@/lib/notion";
@@ -14,6 +15,36 @@ export async function generateStaticParams() {
   const slugs = new Set(notionPosts.map((p) => p.slug));
   for (const p of fallbackPosts) slugs.add(p.slug);
   return Array.from(slugs).map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const post =
+    (await getBlogPostBySlug(slug)) ??
+    fallbackPosts.find((p) => p.slug === slug);
+  if (!post) return {};
+
+  const url = `/blog/${slug}`;
+  const shared = {
+    title: post.title,
+    description: post.summary || undefined,
+  };
+  return {
+    ...shared,
+    alternates: { canonical: url },
+    openGraph: {
+      ...shared,
+      type: "article",
+      url,
+      siteName: "Aaron Nartey",
+      publishedTime: post.date || undefined,
+    },
+    twitter: { ...shared, card: "summary_large_image" },
+  };
 }
 
 function escapeHtml(text: string): string {
@@ -66,6 +97,7 @@ export default async function BlogPostPage({
 
   return (
     <main className="blog-post-page">
+      <div className="blog-progress" aria-hidden="true" />
       <div className="editorial-column">
         <header className="blog-post-header">
           <Link className="about-link blog-back" href="/blog">

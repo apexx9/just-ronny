@@ -58,7 +58,7 @@ const siteConfig = {
   name: "Aaron Nartey",
   title: "Aaron Nartey | Software & Mechatronics Engineer",
   description:
-    "I'm Aaron Nartey, a product designer and engineer from Accra, Ghana. I design and build thoughtful digital products, interfaces, and tools that solve real problems.",
+    "I'm Aaron Nartey, a software and mechatronics engineer from Accra, Ghana. I build software that moves and the hardware that moves it.",
   url: siteUrl,
   email: "aaronnartey001@gmail.com",
   locale: "en_GH",
