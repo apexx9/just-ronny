@@ -12,6 +12,10 @@ export const BLOG_DATABASE_ID = process.env.NOTION_BLOG_DATABASE_ID || "";
 export const EXPERIENCE_DATABASE_ID =
   process.env.NOTION_EXPERIENCE_DATABASE_ID || "";
 
+// Changes in Notion reach the site about a minute after the next visit.
+// Visitors never wait: they get the saved copy while a new one is made.
+const CONTENT_CACHE = { stale: 60, revalidate: 60, expire: 86400 };
+
 const apiKey = () => process.env.NOTION_API_KEY || "";
 
 // ─── Text helpers ─────────────────────────────────────
@@ -48,6 +52,9 @@ function estimateReadingTime(text: string): string {
   const minutes = Math.max(1, Math.round(words / 200));
   return `${minutes} min read`;
 }
+
+const readingTimeOf = (html: string) =>
+  estimateReadingTime(html.replace(/<[^>]+>/g, " "));
 
 // Prefer the explicit Slug property; fall back to slugifying the Title so a
 // page without a slug never produces a broken link.
@@ -276,7 +283,7 @@ async function queryDatabase(
 
 export async function getProjects(): Promise<Project[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife(CONTENT_CACHE);
   cacheTag("notion-projects");
   try {
     const results = await queryDatabase(PROJECTS_DATABASE_ID, {
@@ -303,7 +310,7 @@ const PUBLISHED_ONLY =
 
 export async function getBlogPosts(): Promise<BlogPost[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife(CONTENT_CACHE);
   cacheTag("notion-blog");
   try {
     const results = await queryDatabase(BLOG_DATABASE_ID, {
@@ -311,7 +318,15 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
       filter: PUBLISHED_ONLY,
       page_size: 50,
     });
-    return results.map((r) => toBlogPost(parseBlogPage(r)));
+    const posts: BlogPost[] = [];
+    // One after the other, because Notion limits requests per second.
+    for (const page of results) {
+      const post = toBlogPost(parseBlogPage(page));
+      const body = await fetchBlogContent(page.id);
+      if (body) post.readingTime = readingTimeOf(body);
+      posts.push(post);
+    }
+    return posts;
   } catch (error) {
     console.error("Error fetching blog posts:", error);
     return [];
@@ -320,7 +335,7 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
 
 async function fetchBlogContent(pageId: string): Promise<string> {
   "use cache";
-  cacheLife("hours");
+  cacheLife(CONTENT_CACHE);
   cacheTag("notion-blog");
   try {
     return await renderBlocksToHTML(await fetchBlockChildren(pageId));
@@ -360,15 +375,14 @@ export async function getBlogPostBySlug(
   slug: string
 ): Promise<BlogPost | null> {
   "use cache";
-  cacheLife("hours");
+  cacheLife(CONTENT_CACHE);
   cacheTag("notion-blog");
   const posts = await getBlogPosts();
   const post = posts.find((p) => p.slug === slug);
   if (!post) return null;
   const raw = await fetchBlogContentBySlug(slug);
   if (!raw) return post;
-  const readingTime = estimateReadingTime(raw.replace(/<[^>]+>/g, " "));
-  return { ...post, readingTime, content: raw };
+  return { ...post, readingTime: readingTimeOf(raw), content: raw };
 }
 
 // fetchBlogContent needs the Notion page id, which only the raw query has —
