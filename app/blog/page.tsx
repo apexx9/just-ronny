@@ -1,78 +1,72 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { getBlogPosts } from "@/lib/notion";
-import { posts as fallbackPosts } from "@/lib/posts";
+import { Greeting } from "@/components/site/greeting";
+import { Page } from "@/components/site/page";
+import { PostIndex } from "@/components/site/post-index";
+import { allPosts, formatMonth, summaries, usingSamplePosts } from "@/lib/data";
+import { pageMeta } from "@/lib/seo";
+
+
+export const metadata: Metadata = pageMeta({
+  title: "Writing",
+  description: "Notes by Aaron Nartey on what he builds, and plenty he hasn’t.",
+  path: "/blog",
+  image: "/blog/opengraph-image",
+});
+
+const andList = (xs: string[]) =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 12 12" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 export default async function BlogPage() {
-  const notionPosts = await getBlogPosts();
-  const posts = notionPosts.length
-    ? notionPosts
-    : fallbackPosts.map((p) => ({
-        slug: p.slug,
-        title: p.title,
-        date: p.date,
-        tags: p.tags as string[],
-        summary: p.summary,
-        readingTime: p.readingTime,
-        coverImage: null,
-        content: p.content,
-      }));
+  const [posts, samples] = await Promise.all([allPosts(), usingSamplePosts()]);
+  const total = posts.reduce((n, p) => n + (parseInt(p.readingTime, 10) || 1), 0);
+  const topics = [...new Set(posts.flatMap((p) => p.tags))].slice(0, 3);
 
   return (
-    <main className="blog-page">
-      <div className="editorial-column">
-        <header className="blog-header">
-          <Link className="about-link blog-back" href="/">
-            ← Back
-          </Link>
-          <h1 className="section-label blog-title">Blog</h1>
-          <p className="blog-intro">
-            Notes on building things, software and the small details.
-          </p>
-        </header>
+    <Page className="prose-page">
+      <section className="col about">
+        <h1 className="sr-only">Writing by Aaron Nartey</h1>
+        <p>
+          <Greeting />
+        </p>
+        <p>
+          This is where I write: about what I <Link href="/work">build</Link>, and about
+          plenty I haven’t.
+          {topics.length > 0 && ` Lately that means ${andList(topics)}.`}
+        </p>
 
-        <ol className="blog-list">
-          {posts.map((post) => (
-            <li key={post.slug} className="blog-item">
-              <Link className="blog-item-link" href={`/blog/${post.slug}`}>
-                {post.coverImage && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    className="blog-item-cover"
-                    src={post.coverImage}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )}
-                <div className="blog-item-meta">
-                  <time className="blog-date" dateTime={post.date}>
-                    {new Date(post.date).toLocaleDateString("en-CA", {
-                      year: "numeric",
-                      month: "short",
-                      day: "2-digit",
-                    })}
-                  </time>
-                  <span className="blog-sep">·</span>
-                  <span className="blog-reading">{post.readingTime}</span>
-                </div>
-                <h2 className="blog-item-title">{post.title}</h2>
-                {post.summary && (
-                  <p className="blog-item-summary">{post.summary}</p>
-                )}
-                {post.tags.length > 0 && (
-                  <div className="blog-tags">
-                    {post.tags.map((t) => (
-                      <span key={t} className="blog-tag">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </main>
+        {posts.length > 0 ? (
+          <>
+            <div className="stats">
+              <span>
+                <Icon d="M2 2h6l2 2v6H2z" />
+                {posts.length} {posts.length === 1 ? "note" : "notes"}
+              </span>
+              <span>
+                <Icon d="M6 1.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM6 3.5V6l1.5 1" />
+                {total} min of reading
+              </span>
+              <span>
+                <Icon d="M1.5 9l3-3 2 2 4-4.5" />
+                Updated {formatMonth(posts[0].date)}
+              </span>
+            </div>
+            <PostIndex posts={summaries(posts)} />
+            {samples && <p className="note">Sample notes, shown in development only. Add posts in Notion to replace them.</p>}
+          </>
+        ) : (
+          <p className="empty">
+            The first notes are on their way. Until then, the <Link href="/work">projects</Link>{" "}
+            say most of it.
+          </p>
+        )}
+      </section>
+    </Page>
   );
 }

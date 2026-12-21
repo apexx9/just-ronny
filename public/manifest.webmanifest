@@ -1,13 +1,11 @@
 {
-  "name": "Aaron Nartey — Software Engineer & Creative Developer",
+  "name": "Aaron Nartey, mechatronics engineer",
   "short_name": "Aaron Nartey",
-  "description": "Software engineer and creative developer based in Accra, Ghana.",
+  "description": "Mechatronics engineer in Accra, Ghana. Sensors, robots and things that fly.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "theme_color_light": "#ffffff",
-  "theme_color_dark": "#0f0f0f",
+  "background_color": "#ebebeb",
+  "theme_color": "#f7f7f7",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },

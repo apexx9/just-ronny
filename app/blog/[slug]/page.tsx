@@ -1,8 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getBlogPostBySlug, getBlogPosts, type BlogPost } from "@/lib/notion";
-import { posts as fallbackPosts } from "@/lib/posts";
+import { notFound, permanentRedirect } from "next/navigation";
+import { tagTileKey, tileColor } from "@/components/site/app-icon";
+import { CopyLink } from "@/components/site/copy-link";
+import { Morph } from "@/components/site/lists";
+import { Toc } from "@/components/site/toc";
+import { withToc } from "@/lib/toc";
+import { Page } from "@/components/site/page";
+import { ShareCard, toneFor } from "@/components/site/share-card";
+import { site } from "@/lib/content";
+import { siteUrl } from "@/lib/site-url";
+import { allPosts, formatMonth, minutes, postBySlug } from "@/lib/data";
+import { abs, breadcrumbs, JsonLd, pageMeta, personRef } from "@/lib/seo";
 
 /* The post body is `use cache` and every slug is prerendered via
    generateStaticParams, so navigations serve static HTML immediately.
@@ -11,10 +20,9 @@ import { posts as fallbackPosts } from "@/lib/posts";
 export const instant = false;
 
 export async function generateStaticParams() {
-  const [notionPosts] = await Promise.all([getBlogPosts()]);
-  const slugs = new Set(notionPosts.map((p) => p.slug));
-  for (const p of fallbackPosts) slugs.add(p.slug);
-  return Array.from(slugs).map((slug) => ({ slug }));
+  const posts = await allPosts();
+  // At least one param is needed for the route to prerender.
+  return posts.length ? posts.map((p) => ({ slug: p.slug })) : [{ slug: "__none" }];
 }
 
 export async function generateMetadata({
@@ -23,128 +31,147 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post =
-    (await getBlogPostBySlug(slug)) ??
-    fallbackPosts.find((p) => p.slug === slug);
+  const post = await postBySlug(slug);
   if (!post) return {};
-
-  const url = `/blog/${slug}`;
-  const shared = {
+  return pageMeta({
     title: post.title,
-    description: post.summary || undefined,
-  };
-  return {
-    ...shared,
-    alternates: { canonical: url },
-    openGraph: {
-      ...shared,
-      type: "article",
-      url,
-      siteName: "Aaron Nartey",
+    description: post.summary || `${post.title}, a note by ${site.name}.`,
+    path: `/blog/${post.slug}`,
+    image: `/blog/${post.slug}/opengraph-image`,
+    type: "article",
+    extra: {
       publishedTime: post.date || undefined,
+      modifiedTime: post.updated || post.date || undefined,
+      authors: [siteUrl],
+      tags: post.tags,
     },
-    twitter: { ...shared, card: "summary_large_image" },
-  };
+  });
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-// Notion content is already HTML; local fallback content is plain text.
-function toHtml(content: string): string {
-  if (content.includes("<")) return content;
-  return content
-    .split("\n\n")
-    .map((para) => `<p>${escapeHtml(para)}</p>`)
-    .join("");
-}
-
-export default async function BlogPostPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-
-  const notion = await getBlogPostBySlug(slug);
-  let post: BlogPost | null = notion;
-
-  if (!post) {
-    const fb = fallbackPosts.find((p) => p.slug === slug);
-    if (fb) {
-      post = {
-        slug: fb.slug,
-        title: fb.title,
-        date: fb.date,
-        tags: fb.tags as string[],
-        summary: fb.summary,
-        readingTime: fb.readingTime,
-        coverImage: null,
-        content: toHtml(fb.content),
-      };
-    }
-  }
-
+  const post = await postBySlug(slug);
   if (!post) notFound();
+  // Reached by the Notion id or an old link: send people to the real URL.
+  if (slug !== post.slug) permanentRedirect(`/blog/${post.slug}`);
 
-  const html = toHtml(post.content);
+  const posts = await allPosts();
+  const i = posts.findIndex((p) => p.slug === slug);
+  const newer = i > 0 ? posts[i - 1] : null;
+  const older = i >= 0 && i < posts.length - 1 ? posts[i + 1] : null;
+  const topic = post.tags[0];
+  const { html, toc } = withToc(post.content);
+  const tone = toneFor(tileColor(tagTileKey(post.tags)));
 
   return (
-    <main className="blog-post-page">
-      <div className="blog-progress" aria-hidden="true" />
-      <div className="editorial-column">
-        <header className="blog-post-header">
-          <Link className="about-link blog-back" href="/blog">
-            ← Back to blog
-          </Link>
-          <h1 className="blog-post-title">{post.title}</h1>
-          <div className="blog-item-meta">
-            <time className="blog-date" dateTime={post.date}>
-              {new Date(post.date).toLocaleDateString("en-CA", {
-                year: "numeric",
-                month: "short",
-                day: "2-digit",
-              })}
-            </time>
-            <span className="blog-sep">·</span>
-            <span className="blog-reading">{post.readingTime}</span>
-          </div>
-          {post.tags.length > 0 && (
-            <div className="blog-tags">
-              {post.tags.map((t) => (
-                <span key={t} className="blog-tag">
-                  {t}
-                </span>
-              ))}
+    <Page className="post-page">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "BlogPosting",
+              "@id": abs(`/blog/${post.slug}#post`),
+              headline: post.title,
+              description: post.summary || undefined,
+              url: abs(`/blog/${post.slug}`),
+              mainEntityOfPage: abs(`/blog/${post.slug}`),
+              datePublished: post.date || undefined,
+              dateModified: post.updated || post.date || undefined,
+              author: { ...personRef, name: site.name, url: siteUrl },
+              publisher: personRef,
+              keywords: post.tags.join(", ") || undefined,
+              wordCount: post.content.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length,
+              image: abs(`/blog/${post.slug}/opengraph-image`),
+              inLanguage: "en",
+              isPartOf: { "@id": `${siteUrl}/#website` },
+            },
+            breadcrumbs([
+              { name: "Home", path: "/" },
+              { name: "Writing", path: "/blog" },
+              { name: post.title, path: `/blog/${post.slug}` },
+            ]),
+          ],
+        }}
+      />
+      <div className="progress" aria-hidden="true" />
+      <article className="art">
+        <header>
+          {topic && <span className="tag">{topic}</span>}
+          <Morph name={`post-${post.slug}`}>
+            <h1>{post.title}</h1>
+          </Morph>
+          {post.summary && <p className="dek">{post.summary}</p>}
+          <dl className="meta">
+            <div>
+              <dt>Date</dt>
+              <dd>
+                <time dateTime={post.date}>{formatMonth(post.date)}</time>
+              </dd>
             </div>
-          )}
+            {topic && (
+              <div>
+                <dt>Topic</dt>
+                <dd>{topic}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Read</dt>
+              <dd>{minutes(post.readingTime)}</dd>
+            </div>
+          </dl>
         </header>
 
-        {post.coverImage && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            className="blog-post-cover"
-            src={post.coverImage}
-            alt=""
-            loading="eager"
-            decoding="async"
-          />
-        )}
+        <div className="hero-card">
+          {post.coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={post.coverImage} alt="" decoding="async" />
+          ) : (
+            <ShareCard title={post.title} foot={topic ?? "Writing"} tone={tone} />
+          )}
+        </div>
 
-        <article className="blog-article" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="art-body">
+          {toc.length > 1 && <Toc items={toc} />}
+          <div className="blog-article" dangerouslySetInnerHTML={{ __html: html }} />
+          <div className="share" aria-label="Share this post">
+            <span>Share</span>
+            <CopyLink />
+            <a
+              href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
+                `${siteUrl}/blog/${post.slug}`,
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Share on LinkedIn"
+            >
+              in
+            </a>
+          </div>
+        </div>
 
-        <footer className="blog-post-footer">
-          <Link className="about-link" href="/blog">
-            ← All posts
+        <nav className="pager art-pager" aria-label="More writing">
+          {older ? (
+            <Link href={`/blog/${older.slug}`} transitionTypes={["nav-forward"]}>
+              <small>Older</small>
+              {older.title}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <Link href="/blog" transitionTypes={["nav-back"]}>
+            All notes
           </Link>
-        </footer>
-      </div>
-    </main>
+          {newer ? (
+            <Link href={`/blog/${newer.slug}`} transitionTypes={["nav-back"]}>
+              <small>Newer</small>
+              {newer.title}
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      </article>
+    </Page>
   );
 }

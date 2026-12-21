@@ -12,9 +12,12 @@ export const BLOG_DATABASE_ID = process.env.NOTION_BLOG_DATABASE_ID || "";
 export const EXPERIENCE_DATABASE_ID =
   process.env.NOTION_EXPERIENCE_DATABASE_ID || "";
 
-// Changes in Notion reach the site about a minute after the next visit.
-// Visitors never wait: they get the saved copy while a new one is made.
-const CONTENT_CACHE = { stale: 60, revalidate: 60, expire: 86400 };
+// Changes in Notion reach the site about a minute after the next visit:
+// the server refreshes its copy every 60 s while visitors keep getting the
+// saved one. `stale` is how long a browser may reuse a page it already has
+// while clicking around; at 5 minutes or more Next.js can put this data in
+// the prerendered shell instead of blocking navigation on it.
+const CONTENT_CACHE = { stale: 300, revalidate: 60, expire: 86400 };
 
 const apiKey = () => process.env.NOTION_API_KEY || "";
 
@@ -67,6 +70,15 @@ function resolveSlug(page: NotionAny): string {
   return String(page.id || "").replace(/-/g, "").slice(0, 12);
 }
 
+/* Two pages with the same title would share a URL; the second one gets the
+   start of its page id added so both stay reachable. */
+function uniqueSlug(slug: string, id: string, seen: Set<string>): string {
+  let out = slug || String(id).replace(/-/g, "").slice(0, 12);
+  if (seen.has(out)) out = `${out}-${String(id).replace(/-/g, "").slice(0, 6)}`;
+  seen.add(out);
+  return out;
+}
+
 // ─── Types (raw Notion shape) ─────────────────────────
 
 export interface NotionProject {
@@ -89,9 +101,15 @@ export interface NotionProject {
   featured: boolean;
   order: number;
   coverImage: string | null;
+  headline: string;
+  updated: string;
+  status: string;
+  /** The page body, rendered for the project page. */
+  body: string;
 }
 
 export interface NotionBlogPost {
+  updated: string;
   id: string;
   title: string;
   slug: string;
@@ -115,6 +133,8 @@ export interface NotionExperience {
 // ─── Display models (what the UI consumes) ───────────
 
 export interface BlogPost {
+  /** Notion page id, without dashes. Old links by id still resolve. */
+  id: string;
   slug: string;
   title: string;
   date: string;
@@ -123,9 +143,14 @@ export interface BlogPost {
   readingTime: string;
   coverImage: string | null;
   content: string; // rendered HTML
+  /** When the Notion page was last edited, for the sitemap and feeds. */
+  updated: string;
 }
 
 // ─── Parsers ──────────────────────────────────────────
+
+const textOf = (prop: NotionAny): string =>
+  (prop?.rich_text || []).map((t: NotionAny) => t.plain_text || "").join("");
 
 function parseProjectPage(page: NotionAny): NotionProject {
   const p = page.properties || {};
@@ -138,13 +163,13 @@ function parseProjectPage(page: NotionAny): NotionProject {
     slug: resolveSlug(page),
     category: p.Category?.select?.name || "",
     year,
-    client: p.Client?.rich_text?.[0]?.plain_text || "",
-    role: p.Role?.rich_text?.[0]?.plain_text || "",
-    duration: p.Duration?.rich_text?.[0]?.plain_text || "",
-    description: p.Description?.rich_text?.[0]?.plain_text || "",
-    overview: p.Overview?.rich_text?.[0]?.plain_text || "",
-    challenge: p.Challenge?.rich_text?.[0]?.plain_text || "",
-    approach: p.Approach?.rich_text?.[0]?.plain_text || "",
+    client: textOf(p.Client),
+    role: textOf(p.Role),
+    duration: textOf(p.Duration),
+    description: textOf(p.Description),
+    overview: textOf(p.Overview),
+    challenge: textOf(p.Challenge),
+    approach: textOf(p.Approach),
     features: p.Features?.multi_select?.map((f: NotionAny) => f.name) || [],
     techStack:
       p["Tech Stack"]?.multi_select?.map((t: NotionAny) => t.name) || [],
@@ -153,6 +178,10 @@ function parseProjectPage(page: NotionAny): NotionProject {
     featured: p.Featured?.checkbox || false,
     order: p.Order?.number || 0,
     coverImage: page.cover?.external?.url || page.cover?.file?.url || null,
+    headline: textOf(p.Headline),
+    updated: page.last_edited_time || "",
+    status: p.Status?.select?.name || "",
+    body: "",
   };
 }
 
@@ -167,6 +196,7 @@ function parseBlogPage(page: NotionAny): NotionBlogPost {
     tags: p.Tags?.multi_select?.map((t: NotionAny) => t.name) || [],
     coverImage: page.cover?.external?.url || page.cover?.file?.url || null,
     content: "",
+    updated: page.last_edited_time || "",
   };
 }
 
@@ -208,11 +238,11 @@ export function toProject(p: NotionProject, index = 0): Project {
   return {
     id: p.id,
     name: p.title,
-    title: p.title,
+    title: p.headline || p.title,
     discipline: p.category || p.role || "",
     summary: p.description || p.overview || "",
     role: p.role,
-    period: p.year || p.duration,
+    period: p.duration || p.year,
     href: p.liveUrl || p.githubUrl || "#",
     image: {
       src: p.coverImage || projectCoverFallbacks[fallbackIndex],
@@ -236,12 +266,19 @@ export function toProject(p: NotionProject, index = 0): Project {
     techStack: p.techStack,
     liveUrl: p.liveUrl,
     githubUrl: p.githubUrl,
+    slug: p.slug,
+    status: p.status || p.category || "",
+    problem: p.challenge,
+    part: p.approach,
+    bodyHtml: p.body,
+    updated: p.updated,
   };
 }
 
 function toBlogPost(p: NotionBlogPost, content = ""): BlogPost {
   const body = content || `<p>${escapeHtml(p.description)}</p>`;
   return {
+    id: p.id.replace(/-/g, ""),
     slug: p.slug,
     title: p.title,
     date: p.publishedDate,
@@ -252,6 +289,7 @@ function toBlogPost(p: NotionBlogPost, content = ""): BlogPost {
     ),
     coverImage: p.coverImage,
     content: body,
+    updated: p.updated,
   };
 }
 
@@ -286,16 +324,38 @@ export async function getProjects(): Promise<Project[]> {
   cacheLife(CONTENT_CACHE);
   cacheTag("notion-projects");
   try {
-    const results = await queryDatabase(PROJECTS_DATABASE_ID, {
+    // Sort by Order when the database has that property; Notion rejects a
+    // sort on a missing property, so fall back to its own order.
+    let results = await queryDatabase(PROJECTS_DATABASE_ID, {
       sorts: [{ property: "Order", direction: "ascending" }],
       page_size: 24,
     });
+    if (!results.length) {
+      results = await queryDatabase(PROJECTS_DATABASE_ID, { page_size: 24 });
+    }
+    // Properties only: lists, the header and the footer don't need the
+    // write-ups. A project page asks for its own body (getProjectBody).
+    const seen = new Set<string>();
     return results
       .map(parseProjectPage)
+      .map((project) => ({ ...project, slug: uniqueSlug(project.slug, project.id, seen) }))
       .map((project, index) => toProject(project, index));
   } catch (error) {
     console.error("Error fetching projects:", error);
     return [];
+  }
+}
+
+/* A project page's write-up, rendered to HTML and cached like the rest. */
+export async function getProjectBody(pageId: string): Promise<string> {
+  "use cache";
+  cacheLife(CONTENT_CACHE);
+  cacheTag("notion-projects", `notion-project-${pageId}`);
+  try {
+    return await renderBlocksToHTML(await fetchBlockChildren(pageId), false, "project");
+  } catch (error) {
+    console.error("Error fetching project body:", error);
+    return "";
   }
 }
 
@@ -319,10 +379,13 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
       page_size: 50,
     });
     const posts: BlogPost[] = [];
+    const seen = new Set<string>();
     // One after the other, because Notion limits requests per second.
     for (const page of results) {
-      const post = toBlogPost(parseBlogPage(page));
+      const parsed = parseBlogPage(page);
+      parsed.slug = uniqueSlug(parsed.slug, page.id, seen);
       const body = await fetchBlogContent(page.id);
+      const post = toBlogPost(parsed, body);
       if (body) post.readingTime = readingTimeOf(body);
       posts.push(post);
     }
@@ -371,30 +434,21 @@ async function fetchBlockChildren(blockId: string): Promise<NotionAny[]> {
   return blocks;
 }
 
+/* Finds a post by its slug, or by its Notion page id (with or without
+   dashes) so links that used the id keep working. */
 export async function getBlogPostBySlug(
-  slug: string
+  slugOrId: string
 ): Promise<BlogPost | null> {
   "use cache";
   cacheLife(CONTENT_CACHE);
   cacheTag("notion-blog");
+  const key = slugOrId.replace(/-/g, "").toLowerCase();
   const posts = await getBlogPosts();
-  const post = posts.find((p) => p.slug === slug);
-  if (!post) return null;
-  const raw = await fetchBlogContentBySlug(slug);
-  if (!raw) return post;
-  return { ...post, readingTime: readingTimeOf(raw), content: raw };
-}
-
-// fetchBlogContent needs the Notion page id, which only the raw query has —
-// resolve slug → id via a lightweight uncached lookup.
-async function fetchBlogContentBySlug(slug: string): Promise<string> {
-  const results = await queryDatabase(BLOG_DATABASE_ID, {
-    filter: PUBLISHED_ONLY,
-    page_size: 50,
-  });
-  const match = results.find((r) => resolveSlug(r) === slug);
-  if (!match) return "";
-  return fetchBlogContent(match.id);
+  return (
+    posts.find((p) => p.slug === slugOrId) ??
+    posts.find((p) => p.id === key) ??
+    null
+  );
 }
 
 // ─── Experience ───────────────────────────────────────
@@ -477,7 +531,26 @@ function renderMeter({ text, children }: ListItem): string {
   return `<li><div>${body}${children}</div><div class="blog-bars" role="img" aria-label="Danger ${level} of 5">${bars}</div></li>`;
 }
 
-function renderList(type: string, items: ListItem[], id: string): string {
+/* On project pages, a bulleted list where every item starts in bold
+   ("**0.26 kWh/km** in city driving…") becomes a row of result figures,
+   and a numbered list becomes the "How it works" steps. */
+const FIGURE = /^<strong>(.+?)<\/strong>:?\s*([\s\S]*)$/;
+
+function renderList(type: string, items: ListItem[], id: string, mode: Mode = "post"): string {
+  if (mode === "project") {
+    if (type === "numbered_list_item") {
+      return `<ol class="steps">${items.map((i) => `<li>${i.text}${i.children}</li>`).join("")}</ol>`;
+    }
+    if (items.every((i) => FIGURE.test(i.text))) {
+      const cells = items
+        .map((i) => {
+          const [, value, label] = i.text.match(FIGURE) || [];
+          return `<div><dt>${value}</dt><dd>${label}</dd></div>`;
+        })
+        .join("");
+      return `<dl class="figures">${cells}</dl>`;
+    }
+  }
   if (type === "numbered_list_item") {
     if (items.length > 1 && items.every((i) => i.children)) {
       return renderChoices(items, id);
@@ -508,19 +581,41 @@ async function renderPath(blocks: NotionAny[]): Promise<string> {
   return `<ol class="blog-path">${steps.join("")}</ol>`;
 }
 
-function renderImage(block: NotionAny): string {
-  const url = block.image?.external?.url || block.image?.file?.url;
-  if (!url || !/^https?:\/\//i.test(url)) return "";
+/* Images hosted on this site (https://aaronirl.tech/images/…) are served
+   from its own files, so they also show in development. */
+function localise(url: string): string {
+  try {
+    const u = new URL(url);
+    const own = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://aaronirl.tech").host;
+    const strip = (h: string) => h.replace(/^www\./, "");
+    return strip(u.host) === strip(own) ? `${u.pathname}${u.search}` : url;
+  } catch {
+    return url;
+  }
+}
+
+function renderImage(block: NotionAny, mode: Mode = "post"): string {
+  const raw = block.image?.external?.url || block.image?.file?.url;
+  if (!raw || !/^https?:\/\//i.test(raw)) return "";
+  const url = localise(raw);
   const [caption, alt = caption] = plainText(block.image?.caption)
     .split(/\\?\|/)
     .map((part) => part.trim());
   const figcaption = caption
     ? `<figcaption>${escapeHtml(caption)}</figcaption>`
     : "";
-  return `<figure class="blog-figure"><img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />${figcaption}</figure>`;
+  const cls = mode === "project" ? "shot" : "blog-figure";
+  return `<figure class="${cls}"><img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />${figcaption}</figure>`;
 }
 
-async function renderBlock(block: NotionAny, isLead: boolean): Promise<string> {
+type Mode = "post" | "project";
+
+async function renderBlock(
+  block: NotionAny,
+  isLead: boolean,
+  isArticle = true,
+  mode: Mode = "post"
+): Promise<string> {
   const richText: NotionAny[] = block[block.type]?.rich_text || [];
 
   switch (block.type) {
@@ -536,12 +631,17 @@ async function renderBlock(block: NotionAny, isLead: boolean): Promise<string> {
     case "heading_3": {
       const tag = `h${block.type.slice(-1)}`;
       const text = await renderRichText(richText);
-      return `<${tag}>${text}</${tag}>${await renderChildren(block)}`;
+      // Ids let a reader link straight to a section (/blog/post#heading).
+      const id = isArticle ? slugify(plainText(richText)) : "";
+      return `<${tag}${id ? ` id="${id}"` : ""}>${text}</${tag}>${await renderChildren(block)}`;
     }
-    case "code":
-      return `<pre><code>${escapeHtml(plainText(richText))}</code></pre>`;
+    case "code": {
+      const lang = String(block.code?.language || "").replace(/[^a-z0-9+#-]/gi, "");
+      const label = lang && lang !== "plain text" ? ` data-lang="${escapeHtml(lang)}"` : "";
+      return `<pre${label}><code>${escapeHtml(plainText(richText))}</code></pre>`;
+    }
     case "image":
-      return renderImage(block);
+      return renderImage(block, mode);
     case "divider":
       return "<hr />";
     case "quote": {
@@ -553,6 +653,10 @@ async function renderBlock(block: NotionAny, isLead: boolean): Promise<string> {
       const { text, children } = await renderItem(block);
       const body = `${text ? `<p>${text}</p>` : ""}${children}`;
       const color = block.callout?.color || "default";
+      // On a project page a gray callout is a small note under the results.
+      if (mode === "project" && (color === "default" || color.startsWith("gray"))) {
+        return `<div class="paper-note">${body}</div>`;
+      }
       return color === "default" || color.startsWith("gray")
         ? `<aside class="blog-note">${body}</aside>`
         : `<div class="blog-story">${body}</div>`;
@@ -570,7 +674,8 @@ const GROUPED = ["bulleted_list_item", "numbered_list_item", "to_do"];
 
 async function renderBlocksToHTML(
   blocks: NotionAny[],
-  isArticle = true
+  isArticle = true,
+  mode: Mode = "post"
 ): Promise<string> {
   const parts: string[] = [];
 
@@ -588,14 +693,15 @@ async function renderBlocksToHTML(
           : renderList(
               block.type,
               await Promise.all(run.map(renderItem)),
-              block.id
+              block.id,
+              mode
             )
       );
       i = end - 1;
       continue;
     }
 
-    const html = await renderBlock(block, isArticle && i === 0);
+    const html = await renderBlock(block, isArticle && i === 0, isArticle, mode);
     if (!html) continue;
 
     // A margin note belongs to the paragraph before it.
@@ -620,6 +726,8 @@ async function renderRichText(richTextArr: NotionAny[]): Promise<string> {
       if (t.annotations?.bold) text = `<strong>${text}</strong>`;
       if (t.annotations?.italic) text = `<em>${text}</em>`;
       if (t.annotations?.code) text = `<code>${text}</code>`;
+      if (t.annotations?.strikethrough) text = `<s>${text}</s>`;
+      if (t.annotations?.underline) text = `<u>${text}</u>`;
       if (t.href) {
         const href = safeUrl(t.href);
         if (href) {

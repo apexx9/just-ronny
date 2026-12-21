@@ -20,11 +20,22 @@ async function sendBrevo(message: {
   textContent: string;
   replyTo?: { email: string; name?: string };
 }): Promise<{ ok: boolean; status: number; detail?: string }> {
-  const apiKey = process.env.BREVO_API_KEY;
+  // Trim stray spaces or a Windows line ending copied in with the key.
+  const apiKey = process.env.BREVO_API_KEY?.trim().replace(/^["']|["']$/g, "");
   if (!apiKey) return { ok: false, status: 500, detail: "BREVO_API_KEY missing" };
+  // An SMTP key (xsmtpsib-…) only works for SMTP. This route uses Brevo's
+  // HTTP API, which needs an API key (xkeysib-…), or Brevo answers "Key not found".
+  if (apiKey.startsWith("xsmtpsib-")) {
+    return {
+      ok: false,
+      status: 500,
+      detail:
+        "BREVO_API_KEY is an SMTP key (xsmtpsib-). Create an API key (xkeysib-) in Brevo under SMTP & API > API keys.",
+    };
+  }
 
-  const fromEmail = process.env.BREVO_FROM_EMAIL;
-  const fromName = process.env.BREVO_FROM_NAME || "Aaron";
+  const fromEmail = process.env.BREVO_FROM_EMAIL?.trim();
+  const fromName = process.env.BREVO_FROM_NAME?.trim() || "Aaron";
   if (!fromEmail) return { ok: false, status: 500, detail: "BREVO_FROM_EMAIL missing" };
 
   try {
@@ -110,7 +121,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const toEmail = process.env.BREVO_TO_EMAIL;
+  const toEmail = process.env.BREVO_TO_EMAIL?.trim();
   if (!toEmail) {
     return Response.json(
       { ok: false, error: "Server misconfiguration." },
@@ -145,7 +156,7 @@ export async function POST(request: Request) {
   if (!notifyResult.ok) {
     console.error("Contact: owner notification failed", notifyResult.detail);
     return Response.json(
-      { ok: false, error: "Couldn't send your message. Please email me directly." },
+      { ok: false, error: "Your letter didn't go through." },
       { status: 502 }
     );
   }

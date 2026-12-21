@@ -1,10 +1,12 @@
-export type PostTag = "engineering" | "product" | "design" | "thoughts";
+/* Sample notes, shown only in `pnpm dev` while the Notion blog database is
+   empty, so the layout can be checked. The live site never shows them: with
+   no Notion posts it shows an empty state instead. */
 
 export type Post = {
   slug: string;
   title: string;
   date: string;
-  tags: PostTag[];
+  tags: string[];
   summary: string;
   readingTime: string;
   content: string;
@@ -12,36 +14,42 @@ export type Post = {
 
 export const posts: Post[] = [
   {
-    slug: "building-the-editorial-portfolio",
-    title: "Building an editorial, type-first portfolio",
-    date: "2026-09-20",
-    tags: ["engineering", "design"],
-    readingTime: "4 min read",
-    summary:
-      "Notes on moving away from heavy animation and towards a quieter, more readable structure with semantic tokens and a simple drawer.",
-    content:
-      "Portfolios often chase motion at the expense of clarity. The editorial approach favours rhythm, type, whitespace, and deliberate pacing. The drawer lets the work breathe, the signature writes when scrolled in, and tokens make light/dark feel consistent across components.",
-  },
-  {
-    slug: "the-pen-in-clip-path",
-    title: "The pen in clip-path",
-    date: "2026-08-15",
-    tags: ["engineering"],
-    readingTime: "3 min read",
-    summary:
-      "A small note on making a handwriting reveal actually feel like ink: why easing, curve and intersection timing matter.",
-    content:
-      "Animating clip-path with a smooth in-out cubic-bezier (slowing slightly in the middle, easing out) creates the illusion of a pen pulling across a stroke. Intersection timing keeps it subtle, revealing when the reader arrives, not before.",
-  },
-  {
-    slug: "on-reduced-motion",
-    title: "On reducing motion",
-    date: "2026-07-05",
-    tags: ["thoughts", "product"],
+    slug: "learning-rust-by-building-a-drone",
+    title: "Learning Rust by building a drone",
+    date: "2026-12-10",
+    tags: ["Rust"],
     readingTime: "2 min read",
-    summary:
-      "Why defaults should respect system preference without stripping personality.",
+    summary: "Why a crop-scouting quadcopter is a better teacher than another to-do app.",
     content:
-      "Respecting prefers-reduced-motion doesn't mean removing all motion. It means removing unnecessary motion. Transitions stay short, reveals become instant, and the focus stays on content.",
+      "Tutorials stop being useful the moment you close them. A drone does not: every layer, from motor control to the map a farmer reads, needs the language to be right.\n\nSmall steps first. A command-line tool, then a backend that can receive data, then firmware on an ESP32. Each one is a piece SkyScout needs later.",
+  },
+  {
+    slug: "the-night-the-vein-finder-burnt",
+    title: "The night the vein finder burnt",
+    date: "2026-11-18",
+    tags: ["Hardware"],
+    readingTime: "3 min read",
+    summary: "Rebuilding a board from scratch a few hours before the presentation.",
+    content:
+      "A few hours before our final-year presentation the electronics burnt. There was no spare board, so we rebuilt it from scratch, from the power supply up.\n\nPower gets designed first now, and tested on its own before anything expensive is connected to it.",
+  },
+  {
+    slug: "running-on-hills",
+    title: "Running on hills",
+    date: "2026-11-02",
+    tags: ["Life"],
+    readingTime: "2 min read",
+    summary: "A sample note about something I didn't build.",
+    content: "A sample note, to show how writing outside my projects looks in the list.",
+  },
+  {
+    slug: "farm-data-over-sms",
+    title: "Farm data over SMS",
+    date: "2026-10-12",
+    tags: ["IoT"],
+    readingTime: "2 min read",
+    summary: "Designing for the phone a farmer already has.",
+    content:
+      "An app assumes a smartphone and data. An SMS assumes almost nothing, which is why AgriTel sends readings that way.",
   },
 ];

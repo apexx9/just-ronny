@@ -1,46 +1,23 @@
 // app/layout.tsx
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
 import localFont from "next/font/local";
+import { Suspense } from "react";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Header, HeaderFallback } from "@/components/site/header";
+import { Footer } from "@/components/site/footer";
+import { allPosts, allProjects } from "@/lib/data";
+import { siteUrl } from "@/lib/site-url";
 
 /* ------------------------------------------------------------------ */
 /*  Fonts                                                             */
 /* ------------------------------------------------------------------ */
 
-const geist = Geist({
-  variable: "--font-geist",
-  subsets: ["latin"],
-  display: "swap",
-  preload: true,
-});
-
-const aspekta = localFont({
-  src: [
-    {
-      path: "../public/fonts/aspekta-400.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../public/fonts/aspekta-500.woff2",
-      weight: "500",
-      style: "normal",
-    },
-  ],
-  variable: "--font-aspekta",
-  display: "swap",
-  preload: true,
-});
-
-/* Signature font — Darlington (self-hosted, GlyphStyle). Drives the intro,
-   the about signature and the favicon mark. */
-const signature = localFont({
-  src: "../public/fonts/darlington-regular.ttf",
-  variable: "--font-signature",
-  weight: "400",
-  style: "normal",
+/* DM Sans, variable in weight and optical size, self-hosted. */
+const sans = localFont({
+  src: "../public/fonts/dm-sans-variable.woff2",
+  variable: "--font-sans",
+  weight: "100 1000",
   display: "swap",
   preload: true,
 });
@@ -49,29 +26,26 @@ const signature = localFont({
 /*  Site config                                                       */
 /* ------------------------------------------------------------------ */
 
-const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ronny.tech";
-const siteUrl = /^https?:\/\//i.test(rawSiteUrl)
-  ? rawSiteUrl
-  : `https://${rawSiteUrl}`;
 
 const siteConfig = {
   name: "Aaron Nartey",
-  title: "Aaron Nartey | Software & Mechatronics Engineer",
+  title: "Aaron Nartey | Mechatronics engineer",
   description:
-    "I'm Aaron Nartey, a software and mechatronics engineer from Accra, Ghana. I build software that moves and the hardware that moves it.",
+    "Aaron Nartey, a mechatronics engineer in Accra, Ghana. Sensors, robots and things that fly: electronics, power, firmware and the software around them.",
   url: siteUrl,
   email: "aaronnartey001@gmail.com",
   locale: "en_GH",
   keywords: [
     "Aaron Nartey",
+    "Aaron Narwortey Nartey",
     "Ronny",
-    "Software Engineer",
-    "Creative Developer",
-    "Full-Stack Developer",
-    "Backend Engineering",
-    "Next.js",
-    "NestJS",
-    "TypeScript",
+    "Mechatronics engineer",
+    "Hardware",
+    "Embedded systems",
+    "Robotics",
+    "Drones",
+    "Rust",
+    "KNUST",
     "Ghana",
     "Accra",
   ],
@@ -97,7 +71,6 @@ export const metadata: Metadata = {
   publisher: siteConfig.name,
   category: "technology",
 
-  alternates: { canonical: "/" },
 
   openGraph: {
     type: "website",
@@ -111,7 +84,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "Aaron Nartey | Software & Mechatronics Engineer",
+        alt: "Aaron Nartey, mechatronics engineer",
       },
     ],
   },
@@ -138,8 +111,8 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-light-v3.png", media: "(prefers-color-scheme: light)" },
-      { url: "/favicon-dark-v3.png", media: "(prefers-color-scheme: dark)" },
+      { url: "/favicon-light-v4.png", media: "(prefers-color-scheme: light)" },
+      { url: "/favicon-dark-v4.png", media: "(prefers-color-scheme: dark)" },
       { url: "/favicon.ico" },
     ],
     shortcut: "/favicon.ico",
@@ -147,6 +120,15 @@ export const metadata: Metadata = {
   },
 
   manifest: "/manifest.webmanifest",
+
+  // Search Console: set GOOGLE_SITE_VERIFICATION (and BING_SITE_VERIFICATION)
+  // to the code each one gives you.
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+      : {}),
+  },
 
   referrer: "origin-when-cross-origin",
   formatDetection: {
@@ -168,8 +150,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#151515" },
   ],
 };
 
@@ -181,20 +163,47 @@ const themeInitScript = `(function(){try{var t=localStorage.getItem("theme");var
 /*  Root layout                                                       */
 /* ------------------------------------------------------------------ */
 
+/* The header and footer read from Notion (cached). They sit in their own
+   Suspense boundaries so the layout itself never waits on data, and pages
+   can still be prerendered. */
+async function SiteHeader() {
+  const [projects, posts] = await Promise.all([allProjects(), allPosts()]);
+  return <Header counts={{ work: projects.length, blog: posts.length }} />;
+}
+
+async function SiteFooter() {
+  const projects = await allProjects();
+  return <Footer projects={projects.map((p) => ({ slug: p.slug, name: p.name }))} />;
+}
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${geist.variable} ${aspekta.variable} ${signature.variable}`}
-      style={{ backgroundColor: "var(--background)" }}
+      className={sans.variable}
       suppressHydrationWarning
     >
-      <body><script dangerouslySetInnerHTML={{ __html: themeInitScript }} /><ThemeProvider defaultTheme="system" storageKey="theme">{children}</ThemeProvider></body>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <ThemeProvider defaultTheme="system" storageKey="theme">
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          <Suspense fallback={<HeaderFallback />}>
+            <SiteHeader />
+          </Suspense>
+          {children}
+          <Suspense fallback={<Footer projects={[]} />}>
+            <SiteFooter />
+          </Suspense>
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

@@ -20,7 +20,7 @@ type ThemeProviderProps = {
 type ThemeProviderState = {
   theme: Theme
   resolved: Resolved
-  setTheme: (theme: Theme) => void
+  setTheme: (theme: Theme, options?: { fade?: boolean }) => void
 }
 
 const initialState: ThemeProviderState = {
@@ -32,8 +32,8 @@ const initialState: ThemeProviderState = {
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
 
 const FAVICONS: Record<Resolved, string> = {
-  light: "/favicon-light-v3.png",
-  dark: "/favicon-dark-v3.png",
+  light: "/favicon-light-v4.png",
+  dark: "/favicon-dark-v4.png",
 }
 
 const isTheme = (value: string | null): value is Theme =>
@@ -111,13 +111,14 @@ export function ThemeProvider({
       })
   }, [resolved])
 
-  const setTheme = (next: Theme) => {
+  const setTheme = (next: Theme, { fade = true }: { fade?: boolean } = {}) => {
     localStorage.setItem(storageKey, next)
     emitThemeChange()
 
-    /* Cross-fade surfaces for a beat instead of snapping. */
+    /* Cross-fade surfaces for a beat instead of snapping. Skipped when the
+       caller animates the change itself (the footer's circular reveal). */
     const root = window.document.documentElement
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (fade && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       root.classList.add("theme-switching")
       window.setTimeout(() => root.classList.remove("theme-switching"), 320)
     }

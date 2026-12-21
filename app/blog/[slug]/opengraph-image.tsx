@@ -1,19 +1,18 @@
-import { getBlogPostBySlug } from "@/lib/notion";
-import { homeCard, ogSize, postCard } from "@/lib/og";
-import { posts as fallbackPosts } from "@/lib/posts";
+import { tagTileKey, tileColor } from "@/components/site/app-icon";
+import { toneFor } from "@/components/site/share-card";
+import { postBySlug } from "@/lib/data";
+import { ogSize, shareImage } from "@/lib/og";
 
-export const alt = "Blog post by Aaron Nartey";
+export const alt = "A note by Aaron Nartey";
 export const size = ogSize;
 export const contentType = "image/png";
 
-export default async function PostImage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const post =
-    (await getBlogPostBySlug(slug)) ??
-    fallbackPosts.find((p) => p.slug === slug);
-  return post ? postCard(post.title) : homeCard();
+export default async function PostImage({ params }: { params: Promise<{ slug: string }> }) {
+  const post = await postBySlug((await params).slug);
+  if (!post) return shareImage({ title: "Notes on what I build", foot: "Writing", tone: "yellow" });
+  return shareImage({
+    title: post.title,
+    foot: post.tags[0] ?? "Writing",
+    tone: toneFor(tileColor(tagTileKey(post.tags))),
+  });
 }
