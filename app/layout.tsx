@@ -55,6 +55,11 @@ const siteConfig = {
 /*  Metadata                                                          */
 /* ------------------------------------------------------------------ */
 
+/* Browsers keep favicons for weeks and ignore normal cache rules, so a new
+   icon under the same file name keeps showing the old one. Bump this number
+   whenever an icon changes and every browser fetches it fresh. */
+const ICON_VERSION = 5;
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
 
@@ -110,16 +115,16 @@ export const metadata: Metadata = {
 
   icons: {
     icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-light-v4.png", media: "(prefers-color-scheme: light)" },
-      { url: "/favicon-dark-v4.png", media: "(prefers-color-scheme: dark)" },
-      { url: "/favicon.ico" },
+      { url: `/favicon.svg?v=${ICON_VERSION}`, type: "image/svg+xml" },
+      { url: `/favicon-light-v4.png?v=${ICON_VERSION}`, media: "(prefers-color-scheme: light)" },
+      { url: `/favicon-dark-v4.png?v=${ICON_VERSION}`, media: "(prefers-color-scheme: dark)" },
+      { url: `/favicon.ico?v=${ICON_VERSION}` },
     ],
-    shortcut: "/favicon.ico",
-    apple: "/apple-icon.png",
+    shortcut: `/favicon.ico?v=${ICON_VERSION}`,
+    apple: `/apple-icon.png?v=${ICON_VERSION}`,
   },
 
-  manifest: "/manifest.webmanifest",
+  manifest: `/manifest.webmanifest?v=${ICON_VERSION}`,
 
   // Search Console: set GOOGLE_SITE_VERIFICATION (and BING_SITE_VERIFICATION)
   // to the code each one gives you.

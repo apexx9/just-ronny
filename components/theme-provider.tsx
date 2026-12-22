@@ -32,8 +32,8 @@ const initialState: ThemeProviderState = {
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
 
 const FAVICONS: Record<Resolved, string> = {
-  light: "/favicon-light-v4.png",
-  dark: "/favicon-dark-v4.png",
+  light: "/favicon-light-v4.png?v=5",
+  dark: "/favicon-dark-v4.png?v=5",
 }
 
 const isTheme = (value: string | null): value is Theme =>
